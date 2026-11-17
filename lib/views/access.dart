@@ -277,12 +277,6 @@ class _AccessViewState extends ConsumerState<AccessView>
     return IconButton(
       tooltip: appLocalizations.refreshAppList,
       onPressed: () async {
-        final res = await globalState.showMessage(
-          title: appLocalizations.tip,
-          message: TextSpan(text: appLocalizations.refreshAppListConfirm),
-        );
-        if (res != true) return;
-
         // Reload app list (auto-checks and requests permissions)
         await globalState.appController.safeRun(() async {
           // Clear cache, force reload
