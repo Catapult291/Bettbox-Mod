@@ -3663,3 +3663,40 @@ rust 工作区与 helper 均为 advisories ok），本轮按「用升级后的�
 **验证**：`cargo test -p helper task` 4 项通过（含 RunLevel 断言更新）；现场已用新 XML 重注册 `\Bettbox` 任务（`schtasks /Query /XML` 回读 RunLevel=LeastPrivilege），并以普通权限重启应用（实测令牌 `not elevated`），输入框里 `Win+V` 正常唤出 EcoPaste。已注册过旧任务的存量用户需重开一次「开机自启动」开关（或升级安装时由新 helper 重注册）才会生效。
 
 **未决**：无。
+
+---
+
+## 84. 上游合并 Step 1：IPC/YAML 小修复（2026-12-07）
+
+本轮基线 `6fefa848`（Step 0 落定）。按 `docs/upstream-merge-1.20-plan.md` Step 1 执行，5 个候选逐个有结论。
+编号沿第 15 节的 A/B 风格往下编（A = 已合，B = 有意不合）。
+
+**已合**：
+
+- **A1** `port(upstream-2c6bbc96)` 应答到达即释放 completer（`lib/clash/interface.dart`）。
+  `handleResult` 取 completer 改 `remove` 取走，已完成的 id 不再残留；`invoke` 持有局部 completer，
+  不再二次查表（同步应答也不踩空，与上游 `invoke` 写法一致）。回归用例补在既有
+  `test/clash/async_test_delay_batch_test.dart`。
+- **A2** `port(upstream-6f043c7e)` 配置内容未变更时跳过写盘（`lib/models/profile.dart`）。
+  `saveFile`/`saveFileWithString` 写入前比较内容一致则跳过，避免订阅轮询到未变更配置时刷新 mtime；
+  `profileLastModified` 改走 `stat().modified`，与上游一致。上游 diff 里大段只是 dart format 换行噪声，不取。
+  回归用例新建 `test/models/profile_save_test.dart`（mock path_provider channel，zone 吃掉桌面桩的
+  `getDownloadsDirectory` 不支持错误）。
+- **A3** `port(upstream-30bd4342)` 配置部分损坏时丢弃非法段而非整体重置（`lib/models/config.dart`）。
+  `compatibleFromJson` 尾部 try/catch：`fromJson` 整体失败则记 log 后用 `_dropInvalidSections` 逐段/逐条
+  试出合法子集恢复。上游 `warn` 对应 Mod 的 `commonPrint.log`；`MapEntry(:key, :value)` 解构写法
+  Dart 3.13 支持，直接沿用。回归用例新建 `test/models/config_compat_test.dart`（坏段丢弃+好段保留、
+  列表坏条目剔除、全量损坏回默认）。
+
+**有意未吸收的**：
+
+- **B1** `5143838e` Preserve unicode supplementary in yaml：无调用点。唯一产品调用是上游
+  `handleGetRuntimeConfig`（mihomo runtime config 走 YAML 序列化回显），Mod 没有该函数；
+  `marshalInlineProviderContent` 直接 `yaml.Marshal`，payload 由内核解析不回显给界面，不存在 emoji 转义问题。
+  附带的 `go.mod` indirect→直接依赖提升也不需要。
+- **B2** `dea49793` Avoid complex keys in YAML output：依赖 B1 且同样无调用点，同上不移植。
+
+**验证**：`flutter analyze` 6 个触及文件干净；`flutter test` 触及 5 个文件 15 项通过
+（clash 批量 4 + profile 跳写 1 + config 兼容 3 + profile 既有 7）。
+
+**未决**：无。
