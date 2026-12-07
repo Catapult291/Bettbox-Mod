@@ -117,7 +117,7 @@ abstract class ClashHandlerInterface with ClashInterface {
   Map<String, Completer> callbackCompleterMap = {};
 
   Future<void> handleResult(ActionResult result) async {
-    final completer = callbackCompleterMap[result.id];
+    final completer = callbackCompleterMap.remove(result.id);
     try {
       switch (result.method) {
         case ActionMethod.message:
@@ -160,7 +160,8 @@ abstract class ClashHandlerInterface with ClashInterface {
   }) async {
     final id = '${method.name}#${utils.id}';
 
-    callbackCompleterMap[id] = Completer<T>();
+    final completer = Completer<T>();
+    callbackCompleterMap[id] = completer;
 
     dynamic mDefaultValue = defaultValue;
     if (mDefaultValue == null) {
@@ -181,7 +182,7 @@ abstract class ClashHandlerInterface with ClashInterface {
       return mDefaultValue as T;
     }
 
-    return (callbackCompleterMap[id] as Completer<T>).safeFuture(
+    return completer.safeFuture(
       timeout: timeout,
       onLast: () {
         callbackCompleterMap.remove(id);

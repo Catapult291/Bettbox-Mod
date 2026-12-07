@@ -65,6 +65,18 @@ void main() {
     expect(json.decode(raw), hasLength(1));
   });
 
+  test('应答到达即释放 completer：map 不再残留已完成的 id', () async {
+    final transport = _FakeTransport()
+      ..reply = (_) => '[{"url":"$url","name":"p1","value":42}]';
+
+    final future = transport.asyncTestDelayBatch([
+      {'proxy-name': 'p1', 'test-url': url},
+    ]);
+    await pumpEventQueue();
+    expect(transport.callbackCompleterMap, isEmpty);
+    expect(json.decode(await future), hasLength(1));
+  });
+
   test('空批次不发 IPC', () async {
     final transport = _FakeTransport();
 
