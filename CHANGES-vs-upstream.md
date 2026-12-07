@@ -3700,3 +3700,40 @@ rust 工作区与 helper 均为 advisories ok），本轮按「用升级后的�
 （clash 批量 4 + profile 跳写 1 + config 兼容 3 + profile 既有 7）。
 
 **未决**：无。
+
+---
+
+## 85. 上游合并 Step 2：配置/订阅/备份安全修复（2026-12-07）
+
+本轮基线 `06045eff`（Step 1 落定）。按 `docs/upstream-merge-1.20-plan.md` Step 2 执行，7 个候选逐个有结论。
+编号沿第 84 节续编（A = 已合，B = 有意不合）。
+
+**已合**：
+
+- **A4** `port(upstream-99149627/d6296529)` 兼容恢复按同源合并到本地 id（`lib/common/profile_recovery.dart` 新建、
+  `lib/controller.dart` 的 `_recoveryBettboxBackup`）。
+  精确 id 优先，其次同源本地条目；同源多条备份只吞第一条（保留本地 label），其余保留原 id 共存。
+  兼容策略下落映射：`tempConfig.profiles`/`currentProfileId` 改写，归档 yaml 按 `profileFile` 改名，
+  provider 缓存经 `providerFile` 映射（不属于本次恢复的丢弃）。Mod 无 bundle 字段，bundle 重写分支未移植。
+  回归用例新建 `test/common/profile_recovery_test.dart`（取上游最终版，去 bundle，补 yaml 改名）。
+
+**有意未吸收的**：
+
+- **B3** `bdc41387` 节点备份范围：主体是新功能（备份范围选择 UI + 节点/脚本/托管备份），非稳定修复；
+  依赖 Mod 没有的节点体系（`nodesProvider`/`scriptStateProvider`/`managedSettingProvider`/`BackupScope`），
+  且触及 7 个 arb + l10n 生成文件。按“只收稳定修复”不收。
+- **B4** `2597b2fa` 下载属主修复（`os.Create` → `openOutputFile`）：Mod 没有 `core/profile_download.go`
+ （订阅下载一直在 Dart 侧 `request.getFileResponseForUrl`），无调用点。
+- **B5** `d8dea045` 下载 DNS（内核未运行时直连、direct 走 DirectHostResolver）：思想 Mod 已有——
+  `BettboxHttpOverrides.handleFindProxy` 内核未运行时回 DIRECT，且 Mod 走系统代理而非内核 tunnel；
+  `proxyUpdate` 开关对应 `_clashDio`/`_directDio` 已存在。无需移植。
+- **B6** `60489928` Dart 下载恢复：方向已一致（Mod 下载一直在 Dart，未迁进内核）；附带件 Mod 已有
+  （全局证书放行、`_decompressIfNeeded` 手动解压、`_clashDio` 15s/30s 超时）。只借思想，无需移植。
+- **B7** `05bc394c` 日志推送解耦（pending channel 缓冲 256 + 满则丢）：思想认可（Mod `handleStartLog`
+  仍是同步 `sendMessage`，Dart 消费慢时反压内核日志循环），但按红线第 3 条不动 Mod 管道，本步不移植，
+  留待后续专项实测后再定。
+
+**验证**：`flutter analyze` 3 个触及文件干净；`flutter test` 4 个文件 14 项通过
+（恢复 6 + 跳写 1 + 兼容 3 + 批量 4）。
+
+**未决**：无。
