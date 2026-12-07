@@ -31,7 +31,8 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   bool get _isForeground {
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     return lifecycleState == null ||
-        lifecycleState == AppLifecycleState.resumed;
+        lifecycleState == AppLifecycleState.resumed ||
+        (system.isAndroid && lifecycleState == AppLifecycleState.inactive);
   }
 
   @override

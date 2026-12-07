@@ -70,6 +70,11 @@ class App {
     await methodChannel.invokeMethod<void>('openAppSettings');
   }
 
+  Future<bool> openAppDetails(String packageName) async {
+    return await methodChannel.invokeMethod<bool>('openAppDetails', packageName) ??
+        false;
+  }
+
   Future<bool> openFcmDiagnostics() async {
     if (!system.isAndroid) return false;
     return await methodChannel.invokeMethod<bool>('openFcmDiagnostics') ??
@@ -129,11 +134,13 @@ class App {
     return result ?? 0;
   }
 
+  bool? ignoringBatteryOptimizations;
+
   Future<bool> isIgnoringBatteryOptimizations() async {
     final result = await methodChannel.invokeMethod<bool>(
       'isIgnoringBatteryOptimizations',
     );
-    return result ?? false;
+    return ignoringBatteryOptimizations = result ?? false;
   }
 
   Future<void> requestIgnoreBatteryOptimizations() async {

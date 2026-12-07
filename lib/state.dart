@@ -892,7 +892,9 @@ class DashboardRefreshManager {
     }
 
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
-    if (lifecycleState != null && lifecycleState != AppLifecycleState.resumed) {
+    if (lifecycleState != null &&
+        lifecycleState != AppLifecycleState.resumed &&
+        lifecycleState != AppLifecycleState.inactive) {
       return false;
     }
     return true;

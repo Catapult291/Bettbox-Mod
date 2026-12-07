@@ -99,7 +99,9 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   Future<void> _updateDashboardRefreshState() async {
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     final isForeground =
-        lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
+        lifecycleState == null ||
+        lifecycleState == AppLifecycleState.resumed ||
+        lifecycleState == AppLifecycleState.inactive;
     var isVisible = true;
     var isMinimized = false;
     if (system.isDesktop) {
@@ -160,8 +162,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     final isBackgroundState =
         state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden ||
-        (state == AppLifecycleState.inactive && !system.isDesktop);
+        state == AppLifecycleState.hidden;
 
     if (isBackgroundState) {
       _missedUpdateCheckTimer?.cancel();

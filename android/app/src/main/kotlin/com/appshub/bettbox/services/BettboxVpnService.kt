@@ -181,6 +181,15 @@ class BettboxVpnService : VpnService(), BaseServiceInterface {
         }
         return START_STICKY
     }
+
+    internal suspend fun restoreNotification() {
+        isSpeedNotificationEnabled = false
+        pendingSpeedProfile = null
+        pendingSpeedInfo = null
+        if (hasStartedForeground) {
+            startForeground()
+        }
+    }
     override fun stop() {
         if (isStopped) return
         isStopped = true

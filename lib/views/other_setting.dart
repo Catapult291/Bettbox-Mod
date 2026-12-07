@@ -319,6 +319,7 @@ class _BatteryOptimizationItemState extends ConsumerState<BatteryOptimizationIte
   @override
   void initState() {
     super.initState();
+    _isIgnoring = app.ignoringBatteryOptimizations;
     WidgetsBinding.instance.addObserver(this);
     _checkStatus();
   }

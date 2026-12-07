@@ -564,10 +564,28 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     fun updateNotificationSpeed(profileName: String, speedInfo: String) {
         scope.launch {
+            applyNotificationSpeed(profileName, speedInfo)
+        }
+    }
+
+    private suspend fun applyNotificationSpeed(profileName: String, speedInfo: String) {
+        runCatching {
+            when (val service = bettBoxService) {
+                is BettboxVpnService -> service.updateNotificationSpeed(profileName, speedInfo)
+                is BettboxService -> service.updateNotificationSpeed(profileName, speedInfo)
+                else -> Unit
+            }
+        }.onFailure {
+            android.util.Log.e("VpnPlugin", "updateNotificationSpeed error: ${it.message}")
+        }
+    }
+
+    fun restoreNotification() {
+        scope.launch {
             runCatching {
-                (bettBoxService as? BettboxVpnService)?.updateNotificationSpeed(profileName, speedInfo)
+                (bettBoxService as? BettboxVpnService)?.restoreNotification()
             }.onFailure {
-                android.util.Log.e("VpnPlugin", "updateNotificationSpeed error: ${it.message}")
+                android.util.Log.e("VpnPlugin", "restoreNotification error: ${it.message}")
             }
         }
     }
@@ -699,7 +717,10 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 Core.stopTun()
                 return@withLock
             }
-            scope.launch { startForeground() }
+            scope.launch {
+                startForeground()
+                startStickyService()
+            }
             if (currentOptions.dozeSuspend) {
                 suspendModule?.uninstall()
                 suspendModule = SuspendModule(BettboxApplication.getAppContext())
@@ -707,6 +728,19 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
         }
         onUpdateNetwork()
+    }
+
+    private fun startStickyService() {
+        GlobalState.runLock.withLock {
+            if (GlobalState.currentRunState != RunState.START) return
+            if (bettBoxService !is BettboxVpnService) return
+            val context = BettboxApplication.getAppContext()
+            runCatching {
+                context.startService(Intent(context, BettboxVpnService::class.java))
+            }.onFailure {
+                android.util.Log.w("VpnPlugin", "startService error: ${it.message}")
+            }
+        }
     }
 
     private fun protect(fd: Int): Boolean {

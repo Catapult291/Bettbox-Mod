@@ -227,9 +227,9 @@ begin
       WizardForm.StatusLabel.Caption := CustomMessage('ShuttingDownRunningApp');
     Exec(ExpandConstant('{app}\{{EXECUTABLE_NAME}}'), '--exit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-    { Wait up to 4 seconds for the main app and core to exit }
+    { Wait up to 10 seconds for the main app and core to exit }
     WaitCount := 0;
-    while (WaitCount < 8) and (IsProcessRunning('{{EXECUTABLE_NAME}}') or IsProcessRunning('{{CORE_EXECUTABLE_NAME}}')) do
+    while (WaitCount < 20) and (IsProcessRunning('{{EXECUTABLE_NAME}}') or IsProcessRunning('{{CORE_EXECUTABLE_NAME}}')) do
     begin
       Sleep(500);
       WaitCount := WaitCount + 1;
