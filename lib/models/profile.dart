@@ -192,7 +192,17 @@ extension ProfileExtension on Profile {
 
   Future<int> get profileLastModified async {
     final file = await getFile();
-    return (await file.lastModified()).microsecondsSinceEpoch;
+    return (await file.stat()).modified.microsecondsSinceEpoch;
+  }
+
+  /// 内容与落盘一致时跳过写盘：订阅自动更新轮询到未变更的配置时，
+  /// 不再刷新 mtime，避免无意义的写盘与后续重载。
+  Future<bool> _hasContent(File file, String content) async {
+    try {
+      return await file.readAsString() == content;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// 名称来源优先级：用户填写的名称 → `profile-title` 响应头 → `content-disposition`
@@ -247,7 +257,9 @@ extension ProfileExtension on Profile {
       }
     }
     final file = await getFile();
-    await file.writeAsString(content);
+    if (!await _hasContent(file, content)) {
+      await file.writeAsString(content);
+    }
     return copyWith(lastUpdateDate: DateTime.now());
   }
 
@@ -279,7 +291,9 @@ extension ProfileExtension on Profile {
       }
     }
     final file = await getFile();
-    await file.writeAsString(content);
+    if (!await _hasContent(file, content)) {
+      await file.writeAsString(content);
+    }
     return copyWith(lastUpdateDate: DateTime.now());
   }
 }
