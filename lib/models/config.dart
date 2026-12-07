@@ -472,8 +472,42 @@ abstract class Config with _$Config {
       }
     } catch (_) {}
 
-    return Config.fromJson(json);
+    try {
+      return Config.fromJson(json);
+    } catch (e) {
+      // 配置部分损坏时不整体丢弃：逐段试出合法子集并以此恢复，
+      // 避免一次坏字段导致全部设置回到默认。
+      commonPrint.log('Config partially invalid: $e');
+      return Config.fromJson(_dropInvalidSections(json));
+    }
   }
+}
+
+bool _isValidConfig(Map<String, Object?> json) {
+  try {
+    Config.fromJson(json);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+Map<String, Object?> _dropInvalidSections(Map<String, Object?> json) {
+  final result = <String, Object?>{};
+  for (final MapEntry(key: key, value: value) in json.entries) {
+    if (_isValidConfig({key: value})) {
+      result[key] = value;
+    } else if (value is List) {
+      result[key] = [
+        for (final item in value)
+          if (_isValidConfig({
+            key: [item],
+          }))
+            item,
+      ];
+    }
+  }
+  return result;
 }
 
 extension ConfigExt on Config {
