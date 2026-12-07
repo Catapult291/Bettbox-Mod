@@ -27,6 +27,7 @@ import 'package:yaml/yaml.dart';
 
 import 'common/archive.dart' show restoreBackupFiles;
 import 'common/common.dart';
+import 'common/profile_recovery.dart';
 import 'common/flclash_database_extractor.dart';
 import 'models/models.dart';
 import 'views/profiles/override_profile.dart';
@@ -2474,7 +2475,39 @@ class AppController {
       json.decode(utf8.decode(configContent)),
     );
 
-    await restoreBackupFiles(profiles, homeDirPath);
+    // 兼容恢复：备份里的订阅按精确 id / 同源本地条目落到本地 id，避免恢复后
+    // 出现重复订阅；归档里的 yaml 与 provider 缓存按同一映射改名后再落盘。
+    final recoveryStrategy = _ref.read(
+      appSettingProvider.select((state) => state.recoveryStrategy),
+    );
+    final recovery = recoveryStrategy == RecoveryStrategy.compatible
+        ? ProfileRecovery.compatible(tempConfig.profiles, _ref.read(profilesProvider))
+        : null;
+    if (recovery != null) {
+      tempConfig = tempConfig.copyWith(
+        profiles: recovery.profiles,
+        currentProfileId: recovery.targetId(tempConfig.currentProfileId),
+      );
+    }
+    final mappedFiles = <ArchiveFile>[];
+    for (final file in profiles) {
+      if (recovery == null) {
+        mappedFiles.add(file);
+        continue;
+      }
+      final name = file.name.replaceAll('\\', '/');
+      final parts = name.split('/');
+      if (parts.length >= 4 &&
+          parts[0] == 'profiles' &&
+          parts[1] == 'providers') {
+        // provider 缓存：不属于本次恢复的直接丢弃。
+        final mapped = recovery.providerFile(file, name);
+        if (mapped != null) mappedFiles.add(mapped);
+      } else {
+        mappedFiles.add(recovery.profileFile(file, name));
+      }
+    }
+    await restoreBackupFiles(mappedFiles, homeDirPath);
 
     // Apply recovery logic
     _recovery(tempConfig, recoveryOption);
