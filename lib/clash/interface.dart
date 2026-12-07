@@ -113,11 +113,18 @@ mixin AndroidClashInterface {
   Future<DateTime?> getRunTime();
 }
 
+/// 内核连接断开时等待中的请求按此异常完成，调用方按统一 fallback 返回。
+class CoreDisconnectedException implements Exception {
+  const CoreDisconnectedException();
+}
+
 abstract class ClashHandlerInterface with ClashInterface {
   Map<String, Completer> callbackCompleterMap = {};
+  final Map<String, Object> _requestChannels = {};
 
   Future<void> handleResult(ActionResult result) async {
     final completer = callbackCompleterMap.remove(result.id);
+    _requestChannels.remove(result.id);
     try {
       switch (result.method) {
         case ActionMethod.message:
@@ -147,6 +154,28 @@ abstract class ClashHandlerInterface with ClashInterface {
   /// 刚被重启时，那几十秒的空等会一直占着生命周期锁，让总开关看起来"点不动"。
   Future<bool> sendMessage(String message);
 
+  /// 当前传输通道标识（socket 版返回 socket，isolate 版返回 null 不参与）。
+  ///
+  /// [invoke] 发送成功后按它登记请求归属；通道断开时 [abortRequests] 按标识
+  /// 批量完成等待者。签名保持 `Future<bool> sendMessage`，不断上游式改法。
+  Object? get currentChannel => null;
+
+  /// 通道断开时批量完成归属该通道的等待请求：按统一 fallback 立刻返回，
+  /// 不再空等满各自的超时。
+  void abortRequests(Object channel) {
+    final ids = _requestChannels.entries
+        .where((entry) => identical(entry.value, channel))
+        .map((entry) => entry.key)
+        .toList();
+    for (final id in ids) {
+      _requestChannels.remove(id);
+      final completer = callbackCompleterMap.remove(id);
+      if (completer != null && !completer.isCompleted) {
+        completer.completeError(const CoreDisconnectedException());
+      }
+    }
+  }
+
   FutureOr<void> reStart();
 
   FutureOr<bool> destroy();
@@ -174,6 +203,8 @@ abstract class ClashHandlerInterface with ClashInterface {
       }
     }
 
+    final FutureOr<T> Function() fallback = onTimeout ?? () => mDefaultValue;
+
     final sent = await sendMessage(
       json.encode(Action(id: id, method: method, data: data)),
     );
@@ -181,19 +212,24 @@ abstract class ClashHandlerInterface with ClashInterface {
       callbackCompleterMap.remove(id);
       return mDefaultValue as T;
     }
+    final channel = currentChannel;
+    if (channel != null && !completer.isCompleted) {
+      _requestChannels[id] = channel;
+    }
 
-    return completer.safeFuture(
-      timeout: timeout,
-      onLast: () {
-        callbackCompleterMap.remove(id);
-      },
-      onTimeout:
-          onTimeout ??
-          () {
-            return mDefaultValue;
-          },
-      functionName: id,
-    );
+    try {
+      return await completer.safeFuture(
+        timeout: timeout,
+        onLast: () {
+          callbackCompleterMap.remove(id);
+          _requestChannels.remove(id);
+        },
+        onTimeout: fallback,
+        functionName: id,
+      );
+    } on CoreDisconnectedException {
+      return fallback();
+    }
   }
 
   @override

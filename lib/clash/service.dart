@@ -30,6 +30,13 @@ class ClashService extends ClashHandlerInterface {
 
   Completer<Socket> socketCompleter = Completer();
 
+  /// 当前传输通道标识：新连接建立时更新，销毁时清空。
+  /// [invoke] 按它登记请求归属，socket 断开时按它批量唤醒等待者。
+  Socket? _activeSocket;
+
+  @override
+  Object? get currentChannel => _activeSocket;
+
   bool isStarting = false;
   bool _isDestroying = false;
 
@@ -92,6 +99,7 @@ class ClashService extends ClashHandlerInterface {
         serverCompleter.complete(server);
         await for (final socket in server) {
           await _destroySocket();
+          _activeSocket = socket;
           socketCompleter.complete(socket);
 
           socket
@@ -103,10 +111,12 @@ class ClashService extends ClashHandlerInterface {
                 onError: (error) {
                   if (_isDestroying || globalState.isExiting) return;
                   commonPrint.log('Frame decode error: $error');
+                  abortRequests(socket);
                   _notifyCoreDisconnected();
                 },
                 onDone: () {
                   commonPrint.log('Socket connection closed');
+                  abortRequests(socket);
                   _notifyCoreDisconnected();
                 },
               );
@@ -411,6 +421,7 @@ class ClashService extends ClashHandlerInterface {
         lastSocket.destroy();
       } catch (_) {}
     } finally {
+      _activeSocket = null;
       socketCompleter = Completer();
     }
   }
