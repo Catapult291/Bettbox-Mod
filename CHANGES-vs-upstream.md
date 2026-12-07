@@ -3737,3 +3737,33 @@ rust 工作区与 helper 均为 advisories ok），本轮按「用升级后的�
 （恢复 6 + 跳写 1 + 兼容 3 + 批量 4）。
 
 **未决**：无。
+
+---
+
+## 86. 上游合并 Step 3：fail-fast 思想移植（2026-12-07）
+
+本轮基线 `55134bd6`（Step 2 落定）。按 `docs/upstream-merge-1.20-plan.md` Step 3 执行，
+把上游 `66d1cb47` 的 fail-fast 移植到 Mod 的 `sendMessage->bool` 体系，签名保持不变。
+编号沿第 85 节续编。
+
+**已合**：
+
+- **A5** `port(upstream-66d1cb47)` 通道断开时批量唤醒等待请求（`lib/clash/interface.dart`、
+  `lib/clash/service.dart`）。三思想：(a) 应答到达即释放 completer（Step 1 的 A1 已合）；
+  (b) 新增 `_requestChannels` + `abortRequests`，`ClashService` 在 socket `onDone`/`onError` 时
+  按通道批量完成等待者；(c) abort 与超时走统一 fallback（`onTimeout ?? 默认值`）。
+  通道标识经可重写的 `currentChannel` 取得（socket 版返回当前 `_activeSocket`，`_destroySocket` 时
+  清空；isolate 版保持 null 不参与）。`sendMessage` 保持 `Future<bool>`：发送失败仍返回 false
+  由 `invoke` 立刻回默认值，与上游的抛异常 fallback 等价。
+  回归用例新建 `test/clash/interface_test.dart`（按 bool 签名重写 fake：abort 立刻回落、自定义
+  onTimeout、异通道不受影响、已应答不受 abort 影响、真 socket 对端关闭）。
+
+**有意未吸收的**：
+
+- **B8** 上游的 `FutureOr<Object?> sendMessage` 签名改动与 `lib.dart return null`：Mod 保持 bool 体系，不取。
+- **B9** helper `ops.rs` 的 dev-watcher 5 秒 grace：dev 身份专用逻辑，不影响生产 helper，按“只收稳定修复”不取。
+
+**验证**：`flutter analyze` 触及文件干净；`flutter test test/clash/` 28 项通过；
+总开关路径（`controller.dart`/`state.dart`）未动，无行为回退。真机验证留到 Step 6 统一做。
+
+**未决**：无。
