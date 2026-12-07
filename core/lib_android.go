@@ -207,8 +207,22 @@ func handleGetAndroidVpnOptions() string {
 
 func handleUpdateDns(value string) {
 	go func() {
+		// updateDns 可能从 JNI（Kotlin 直通）或 Dart 桥（service isolate）进来，
+		// 任一入口都不允许把内核进程带崩；与官方版对齐加 recover。
+		defer func() {
+			_ = recover()
+		}()
 		log.Infoln("[DNS] updateDns %s", value)
-		dns.UpdateSystemDNS(strings.Split(value, ","))
+		addrs := strings.Split(value, ",")
+		for i, addr := range addrs {
+			addrs[i] = strings.TrimSpace(addr)
+		}
+		// 空列表会把 systemResolver 置空且不回退 defaultNS，DNS 直接瘫痪；
+		// 保留旧值直到拿到真实 DNS。
+		if len(addrs) == 0 || addrs[0] == "" {
+			return
+		}
+		dns.UpdateSystemDNS(addrs)
 		dns.FlushCacheWithDefaultResolver()
 	}()
 }

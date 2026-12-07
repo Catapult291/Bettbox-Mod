@@ -7,6 +7,7 @@ object Core {
 
     private external fun startTun(fd: Int, cb: TunInterface)
     private external fun suspend(suspended: Int)
+    private external fun updateDns(dns: String)
     external fun stopTun()
 
     init {
@@ -62,5 +63,12 @@ object Core {
         }.onFailure {
             Log.e("Core", "Error calling suspend: ${it.message}", it)
         }
+    }
+
+    // 系统变更（WiFi ↔ 流量）产生的新 DNS 直接写进内核 systemResolver，
+    // 不经 Dart 转发：service isolate 被杀时 Kotlin→FFI 链路仍然活着。
+    fun setDns(dns: String) {
+        runCatching { updateDns(dns) }
+            .onFailure { Log.e("Core", "Error calling updateDns: ${it.message}", it) }
     }
 }

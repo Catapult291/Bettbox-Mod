@@ -134,7 +134,11 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             if (dns.isBlank()) {
                 delay(1000)
                 dns = getCurrentDns()
-                if (dns.isNotBlank()) lastDns = dns
+            }
+            if (dns.isNotBlank()) {
+                lastDns = dns
+                // 与 onUpdateNetwork 相同：FFI 直通，不等/不依赖 Dart 侧确认。
+                Core.setDns(dns)
             }
             withContext(Dispatchers.Main) {
                 runCatching {
@@ -383,6 +387,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val dns = getCurrentDns()
         if (dns == lastDns) return
         lastDns = dns
+        // 系统变更的 DNS 走 Kotlin→FFI 直通内核：不依赖任何 FlutterEngine 存活。
+        Core.setDns(dns)
         invokeDart("dnsChanged", dns)
     }
 

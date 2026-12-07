@@ -1,5 +1,6 @@
 #ifdef LIBCLASH
 #include <jni.h>
+#include <cstdlib>
 #include <cstring>
 #include "jni_helper.h"
 #include "libclash.h"
@@ -21,6 +22,14 @@ extern "C"
 JNIEXPORT void JNICALL
 Java_com_appshub_bettbox_core_Core_suspend(JNIEnv *, jobject, jint suspended) {
     suspend(suspended);
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_appshub_bettbox_core_Core_updateDns(JNIEnv *env, jobject, jstring dns) {
+    char *value = jni_get_string(env, dns);
+    updateDns(value);
+    free(value);
 }
 
 
