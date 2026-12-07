@@ -3767,3 +3767,70 @@ rust 工作区与 helper 均为 advisories ok），本轮按「用升级后的�
 总开关路径（`controller.dart`/`state.dart`）未动，无行为回退。真机验证留到 Step 6 统一做。
 
 **未决**：无。
+
+---
+
+## 87. 上游合并 Step 4：Android 兼容组（2026-12-08）
+
+本轮基线 `1683535a`（Step 3 落定）。按 `docs/upstream-merge-1.20-plan.md` Step 4 执行，
+8 个候选逐个有结论。编号沿第 86 节续编（A = 已合，B = 有意不合）。
+
+**已合**：
+
+- **A6** `port(upstream-cc23dc4c/fcfbf134/b0160eb9)` 前后台与电池优化（`lib/application.dart`、
+  `lib/manager/app_manager.dart`、`lib/state.dart`、`lib/views/connection/connections.dart`、
+  `lib/controller.dart`、`lib/plugins/app.dart`、`lib/views/other_setting.dart`）。
+  前台判定把 `inactive` 视为前台（`application/_isForeground`、`connections/_isForeground` 按
+  Android 限定，`app_manager/_updateDashboardRefreshState` 与 `state/_isActive` 按全平台），
+  与 `didChangeAppLifecycleState` 的后台判定（`paused/hidden`，非桌面 `inactive` 不算后台）口径一致；
+  电池优化走缓存：`App.ignoringBatteryOptimizations` 缓存上次结果，`other_setting` 初态用它，
+  `controller.init` 在 Android 启动时预热一次。`75885cbd` 扫码重构的思想 Mod 已有
+  （第 39 节 `_ensureCameraStarted`），不重复移植。
+- **A7** `port(upstream-60c9862e)` service 生命周期（Kotlin `ServicePlugin`/`VpnPlugin`/
+  `BettboxVpnService`、`core/lib_android.go`、`lib/clash/lib.dart`）。
+  `restoreNotification` 改直调（`VpnPlugin.restoreNotification` → `BettboxVpnService` 挂起函数，
+  删 `RESTORE_NOTIFICATION` intent 中转）；`applyNotificationSpeed` 抽出并兼容
+  `BettboxVpnService`/`BettboxService` 双 service；`performStartCore` 后补
+  `startStickyService` 保活；`quickStart` 在 `init error` 后加 `return` 不再继续下发；
+  `_waitForIpc` 改无限重试 + 只打前 3 次日志（此前 3 次失败后只打日志继续等，行为一致更省日志）。
+  主进程高刷（`MainActivity`/`FlutterDisplayMode`/`config.enableHighRefreshRate`）与
+  `ScriptProps.externalize`：Mod 保留 Android 12+ 默认开的分级策略，不合（见 B10）。
+- **A8** `port(upstream-88e54101)` 退出链路（`windows/packaging/exe/inno_setup.iss`，
+  只取安装包等待时长）。
+  Dart 侧 `ClashService.shutdown` 发内核 `shutdown` 指令的思想 Mod 已有
+  （`clashCore.shutdown()` → 内核 `handleShutdown`，含桌面链路；Android 侧 `stopTun` 走 FFI 不经 IPC），
+  不重复。安装包只取“等待 4 秒改 10 秒”：Mod 的 `StopHelperForUpgrade` 逻辑更细
+  （service stop → 不认子命令才 uninstall），上游的顺序调换与 `PrepareToInstall` 不照搬。
+- **A9** `port(upstream-bc09664d)` 权限与进程锁（`AndroidManifest.xml`、
+  `BettboxApplication.kt`、`AppPlugin.kt`、`lib/plugins/app.dart`）。
+  补 `USE_LOOPBACK_INTERFACE`（Mod 已有 `ACCESS_LOCAL_NETWORK`）；
+  `BettboxApplication.onCreate` 补 `updateIsStopping(false)`（Mod WIP 的 `stop_lock` 持久化锁配套，
+  进程重启后必须清锁，否则 `quick` 参数丢失导致冷启动变慢）；
+  `AppPlugin` 本地网络权限串联 + `openAppDetails`（`LOCAL_NETWORK_PERMISSION_REQUEST_CODE`、
+  通知权限授予后继续申请本地网络权限、`openAppSettings` 复用 `openAppDetails(本包名)`、
+  带“未安装且有包列表权限则拒绝”守卫，Mod 访问控制页“打不开应用详情”的隐患一并消除；
+  Dart 侧补 `App.openAppDetails`）。
+
+**有意未吸收的**：
+
+- **B10** `60c9862e/bc09664d` 的高刷三件套（`MainActivity.apply/enableHighRefreshRate`、
+  `main.dart` 删 `FlutterDisplayMode`、`config` 删 `enableHighRefreshRate`）：
+  上游是无条件强制高刷且删配置项，Mod 是按 Android 12+ 默认开的分级策略
+  （`controller._initHighRefreshRateDefault` + `application._restoreHighRefreshRate` + 开关保留），
+  功能冲突，按红线第 6 条保留 Mod。
+- **B11** `ee82d8b9` 流量轮询与低内存重构（`GlobalState.notifyLowMemory` 双引擎分发、
+  `Traffic.kt` 的 `trafficJson→fillTraffic`、`VpnPlugin` 测速去重、`CoreKt.fillTraffic`、
+  `core` 的 `idle GC` 简化与 `getTrafficPair`、Dart 侧 `requestGc` 去参）：
+  Mod 的 Rust 原生库接线后流量走 JSON 一次回包、GC 走 `requestGc(forceFreeOSMemory)`，
+  且 `notifyLowMemory` 在 Mod 的 `BettboxService/BettboxVpnService.onTrimMemory` 经
+  `GlobalState.getCurrentVPNPlugin()?.requestGc()` 已存在；上游是 FFI 重写体系下的配套，
+  与 Mod 现状冲突，按红线第 6 条不移植。
+- **B12** `bc09664d` 的 `core.cpp` `dlsym` 取 `mallopt`：Mod 的 `core.cpp` 是 Rust 原生库接线后的
+  精简版，无 `purgeMemory/mallopt`（内存回收走 Dart 侧 `requestGc` + Rust 侧），
+  加 include 无调用点，已回滚。
+
+**验证**：`flutter analyze` 8 个 Dart 触及文件干净（`No issues found!`）；
+`flutter test test/clash/ test/models/profile_save_test.dart` 29 项通过。
+Gradle/真机编译验证按计划留到 Step 6（本步只碰 Kotlin/C++/Dart 接口，未改 FFI 签名）。
+
+**未决**：无。
