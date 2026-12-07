@@ -749,6 +749,45 @@ class AppController {
     scheduleIdleGc();
   }
 
+  /// 「全部同步」：并发更新所有跟随更新的订阅配置。右栏按钮与配置页顶栏共用。
+  ///
+  /// 状态写入 [profilesSyncProvider] 驱动两处图标动画（running 自旋、结束
+  /// check/error 闪现后自动回落）；[updateProfile] 自带置位/复位/去重，这里
+  /// 不再手动动 `isUpdating`。失败仍弹既有汇总弹窗，图标只表达“结束 + 结论”。
+  Future<void> syncAllProfiles() async {
+    final profiles = getSyncAllTargets(_ref.read(profilesProvider));
+    final syncNotifier = _ref.read(profilesSyncProvider.notifier);
+    if (!syncNotifier.begin(profiles.length)) {
+      return;
+    }
+    if (profiles.isEmpty) {
+      syncNotifier.reset();
+      return;
+    }
+    final messages = <String>[];
+    await Future.wait(
+      profiles.map((profile) async {
+        try {
+          // 返回 false 表示该条已在途被去重跳过，本轮计入“已结束”，不算失败。
+          await updateProfile(profile);
+        } on Object catch (e) {
+          messages.add('${profile.label ?? profile.id}: ${e.formatError}\n');
+        } finally {
+          syncNotifier.finishOne(hasError: messages.isNotEmpty);
+        }
+      }),
+    );
+    if (messages.isNotEmpty) {
+      globalState.showMessage(
+        title: appLocalizations.tip,
+        message: TextSpan(
+          children: [for (final message in messages) TextSpan(text: message)],
+        ),
+        cancelable: false,
+      );
+    }
+  }
+
   Future<void> updateLocalIp() async {
     _ref.read(localIpProvider.notifier).value = null;
     await Future.delayed(commonDuration);

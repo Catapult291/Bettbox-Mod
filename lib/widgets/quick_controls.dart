@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:bett_box/common/common.dart';
+import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/state.dart';
 import 'package:bett_box/views/profiles/scripts.dart';
@@ -71,6 +74,8 @@ class QuickControls extends ConsumerWidget {
         ],
         const SizedBox(height: 16),
         _ScriptButton(showCaption: showCaption),
+        const SizedBox(height: 16),
+        _SyncButton(showCaption: showCaption),
       ],
     );
   }
@@ -170,7 +175,6 @@ class _PowerButtonState extends ConsumerState<_PowerButton> {
 }
 
 /// 脚本按钮：开关式入口——点一下弹出脚本页，再点一下收回。
-///
 /// 与配置页右上角的脚本按钮同一个入口（把 [ScriptsView] 推到根导航；右栏位于
 /// `MaterialApp.builder` 之上、自身没有 Navigator 祖先，必须显式取根导航操作）。
 /// 不随「脚本覆写生效」高亮：右栏管的是「弹出/收回脚本页」这个动作，覆写状态
@@ -290,6 +294,9 @@ class _QuickButton extends StatelessWidget {
   /// 转圈代替图标：表示这件控件正在执行（右栏总开关在内核自动重启期间用）。
   final bool loading;
 
+  /// 自定义图标位内容（如同步按钮的动画图标）；为空时用 [icon]。
+  final Widget? iconChild;
+
   const _QuickButton({
     required this.label,
     required this.icon,
@@ -298,6 +305,7 @@ class _QuickButton extends StatelessWidget {
     this.onPressed,
     this.under,
     this.loading = false,
+    this.iconChild,
   });
 
   @override
@@ -322,7 +330,7 @@ class _QuickButton extends StatelessWidget {
                       child: SpinKitThreeBounce(color: foreground, size: 16),
                     ),
                   )
-                : Icon(icon, size: 22, color: foreground),
+                : iconChild ?? Icon(icon, size: 22, color: foreground),
           ),
         ),
       ),
@@ -334,6 +342,179 @@ class _QuickButton extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [button, const SizedBox(height: 6), under],
+    );
+  }
+}
+
+/// 右栏「全部同步」按钮：与配置页顶栏同步按钮共用 [SyncAllIcon] 与
+/// [profilesSyncProvider] 状态（running 自旋、结束 check/error 闪现后回落）。
+///
+/// 无可同步配置（仅本地文件 / 全部关「跟随更新」）或已在同步中时禁用；
+/// 失败详情由汇总弹窗承载，图标只表达「结束 + 结论」。右栏没有 Overlay
+/// 祖先，沿用了 [QuickControls] 的 [Semantics] 约定，不加 [Tooltip]。
+class _SyncButton extends ConsumerWidget {
+  final bool showCaption;
+
+  const _SyncButton({required this.showCaption});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final syncState = ref.watch(profilesSyncProvider);
+    final hasTargets = ref.watch(
+      profilesProvider.select(
+        (profiles) => getSyncAllTargets(profiles).isNotEmpty,
+      ),
+    );
+    return _QuickButton(
+      label: appLocalizations.sync,
+      icon: Icons.sync,
+      background: syncState.isSettling && !syncState.hasError
+          ? _syncSettleBackground(context)
+          : Colors.transparent,
+      foreground: context.colorScheme.onSurfaceVariant,
+      iconChild: SyncAllIcon(size: 22),
+      onPressed: hasTargets && !syncState.isRunning
+          ? () => globalState.appController.syncAllProfiles()
+          : null,
+      under: showCaption ? _Caption(title: appLocalizations.sync) : null,
+    );
+  }
+}
+
+Color _syncSettleBackground(BuildContext context) {
+  final isLight = context.colorScheme.brightness == Brightness.light;
+  return context.colorScheme.primary.withValues(alpha: isLight ? 0.20 : 0.26);
+}
+
+/// 「全部同步」的动画图标：按 [profilesSyncProvider] 状态切换——
+///
+/// * running：`Icons.sync` 持续自旋（~1s/圈，离开 running 立即停表）；
+/// * success：`Icons.check`，1.2→1.0 scale（easeOutBack）闪现；
+/// * failed：`Icons.error_outline`，x 向 ±2px 抖 3 次闪现；
+/// * idle：常规 `Icons.sync`；各形态经 [AnimatedSwitcher] 渐变切换。
+///
+/// 右栏与配置页顶栏共用；反馈总时长由 provider 的 1.6s 定时统一控制，
+/// 组件侧不再各自计时。颜色与点击行为由调用方决定。
+class SyncAllIcon extends ConsumerStatefulWidget {
+  final double size;
+
+  const SyncAllIcon({super.key, required this.size});
+
+  @override
+  ConsumerState<SyncAllIcon> createState() => _SyncAllIconState();
+}
+
+class _SyncAllIconState extends ConsumerState<SyncAllIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _spinController = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+  );
+
+  late final AnimationController _shakeController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 400),
+  );
+
+  /// 按当前状态启停动画表：running 自旋；进入 failed 窗口抖一次。
+  /// watch 使状态每次变化都会重建并走到这里，无需 didUpdateWidget。
+  void _syncPhase(ProfilesSyncState state) {
+    if (state.isRunning) {
+      if (!_spinController.isAnimating) {
+        _spinController.repeat();
+      }
+      return;
+    }
+    _spinController.stop();
+    if (state.isSettling && state.hasError) {
+      _shakeController.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _spinController.dispose();
+    _shakeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final syncState = ref.watch(profilesSyncProvider);
+    _syncPhase(syncState);
+    final size = widget.size;
+    final settling = syncState.isSettling;
+    final hasError = syncState.hasError;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      switchInCurve: Curves.easeOutBack,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(scale: animation, child: child),
+      ),
+      child: syncState.isRunning
+          ? KeyedSubtree(
+              key: ValueKey('running'),
+              child: RotationTransition(
+                turns: _spinController,
+                child: Icon(
+                  Icons.sync,
+                  size: size,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          : settling
+              ? (hasError
+                  ? KeyedSubtree(
+                      key: const ValueKey('failed'),
+                      child: _ShakeIcon(controller: _shakeController, size: size),
+                    )
+                  : KeyedSubtree(
+                      key: const ValueKey('success'),
+                      child: Icon(
+                        Icons.check,
+                        size: size,
+                        color: context.colorScheme.primary,
+                      ),
+                    ))
+              : KeyedSubtree(
+                  key: const ValueKey('idle'),
+                  child: Icon(
+                    Icons.sync,
+                    size: size,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+    );
+  }
+}
+
+/// failed 窗口的 error 图标：x 向 ±2px 抖 3 次（~400ms），error 色。
+class _ShakeIcon extends StatelessWidget {
+  final AnimationController controller;
+  final double size;
+
+  const _ShakeIcon({required this.controller, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (_, child) {
+        final t = controller.value;
+        final offset = math.sin(t * math.pi * 6) * 2 * (1 - t);
+        return Transform.translate(
+          offset: Offset(offset, 0),
+          child: child,
+        );
+      },
+      child: Icon(
+        Icons.error_outline,
+        key: const ValueKey('failed'),
+        size: size,
+        color: context.colorScheme.error,
+      ),
     );
   }
 }

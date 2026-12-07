@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:bett_box/common/common.dart';
 import 'package:bett_box/enum/enum.dart';
@@ -177,6 +179,105 @@ final isRestartingCoreProvider = StateProvider<bool>((ref) => false);
 /// 重启"时为 true，而本标记覆盖整个过程——不覆盖的话，等待与下发配置的十几秒里
 /// 开关只是变灰没有任何动静，用户会当成卡死而直接退出应用。
 final isCoreBusyProvider = StateProvider<bool>((ref) => false);
+
+/// 「全部同步」的过渡阶段：idle 常态 → running 自旋 → success/failed 闪现 → 回 idle。
+enum ProfilesSyncPhase { idle, running, success, failed }
+
+/// 「全部同步」的全局状态：右栏按钮与配置页顶栏按钮共用同一份，
+/// 两处图标随 phase 同步切换（running 自旋、结束闪现后自动回落）。
+/// 阶段由字段推导：remaining > 0 为 running；remaining == 0 且 total > 0 为
+/// 结束窗口（按 [hasError] 区分 success/failed）；total == 0 为 idle。
+class ProfilesSyncState {
+  /// 本轮参与更新的配置数（0 表示 idle）。
+  final int total;
+
+  /// 尚未返回结果的配置数；归零即本轮结束，进入结束窗口。
+  final int remaining;
+
+  /// 本轮是否有任何一条更新失败，决定结束窗口显示 check 还是 error。
+  final bool hasError;
+
+  const ProfilesSyncState({
+    this.total = 0,
+    this.remaining = 0,
+    this.hasError = false,
+  });
+
+  bool get isRunning => remaining > 0;
+
+  /// 结束窗口（success/failed 闪现）：本轮已全部返回，尚未回落 idle。
+  bool get isSettling => total > 0 && remaining == 0;
+
+  ProfilesSyncState copyWith({
+    int? total,
+    int? remaining,
+    bool? hasError,
+  }) {
+    return ProfilesSyncState(
+      total: total ?? this.total,
+      remaining: remaining ?? this.remaining,
+      hasError: hasError ?? this.hasError,
+    );
+  }
+}
+
+/// 结束态（success/failed）停留多久后自动回落 idle。
+const profilesSyncSettleDuration = Duration(milliseconds: 1600);
+
+class ProfilesSyncNotifier extends StateNotifier<ProfilesSyncState> {
+  Timer? _settleTimer;
+
+  ProfilesSyncNotifier() : super(const ProfilesSyncState());
+
+  /// 开始一轮同步：记下目标数。已在 running 中时返回 false（防重入）。
+  bool begin(int total) {
+    if (state.isRunning) {
+      return false;
+    }
+    _settleTimer?.cancel();
+    _settleTimer = null;
+    state = ProfilesSyncState(total: total, remaining: total);
+    return true;
+  }
+
+  /// 一条配置更新结束（成功或失败都算）。
+  void finishOne({required bool hasError}) {
+    if (!state.isRunning) {
+      return;
+    }
+    final remaining = state.remaining - 1;
+    if (remaining > 0) {
+      state = state.copyWith(
+        remaining: remaining,
+        hasError: hasError || state.hasError,
+      );
+      return;
+    }
+    // 本轮结束：success/failed 停留 [profilesSyncSettleDuration] 后自动回落 idle。
+    state = state.copyWith(
+      remaining: 0,
+      hasError: hasError || state.hasError,
+    );
+    _settleTimer = Timer(profilesSyncSettleDuration, reset);
+  }
+
+  void reset() {
+    _settleTimer?.cancel();
+    _settleTimer = null;
+    state = const ProfilesSyncState();
+  }
+
+  @override
+  void dispose() {
+    _settleTimer?.cancel();
+    super.dispose();
+  }
+}
+
+final profilesSyncProvider = StateNotifierProvider<ProfilesSyncNotifier,
+    ProfilesSyncState>((ref) {
+  return ProfilesSyncNotifier();
+});
 
 @riverpod
 TrayState trayState(Ref ref) {

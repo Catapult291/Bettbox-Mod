@@ -24,16 +24,6 @@ class ProfilesView extends ConsumerStatefulWidget {
   ConsumerState<ProfilesView> createState() => _ProfilesViewState();
 }
 
-/// 配置页右上角「全部同步」要更新的配置：跳过本地文件与关闭「跟随更新」的配置。
-/// 关闭该开关的配置只能在它自己的编辑页用右上角的更新按钮手动更新。
-List<Profile> getSyncAllTargets(Iterable<Profile> profiles) {
-  return profiles
-      .where(
-        (profile) => profile.type == ProfileType.url && profile.followUpdate,
-      )
-      .toList();
-}
-
 class _ProfilesViewState extends ConsumerState<ProfilesView> {
   Function? applyConfigDebounce;
 
@@ -52,39 +42,15 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
     );
   }
 
-  Future<void> _updateProfiles() async {
-    final profiles = getSyncAllTargets(globalState.config.profiles);
-    final messages = <String>[];
-    final updateProfiles = profiles.map<Future>((profile) async {
-      globalState.appController.setProfile(profile.copyWith(isUpdating: true));
-      try {
-        await globalState.appController.updateProfile(profile);
-      } on Object catch (e) {
-        messages.add('${profile.label ?? profile.id}: ${e.formatError}\n');
-        globalState.appController.setProfile(
-          profile.copyWith(isUpdating: false),
-        );
-      }
-    });
-    await Future.wait(updateProfiles);
-    if (messages.isNotEmpty) {
-      globalState.showMessage(
-        title: appLocalizations.tip,
-        message: TextSpan(
-          children: [for (final message in messages) TextSpan(text: message)],
-        ),
-        cancelable: false,
-      );
-    }
-  }
-
   List<Widget> _buildActions() {
+    final syncState = ref.watch(profilesSyncProvider);
+    final canSync = getSyncAllTargets(globalState.config.profiles).isNotEmpty &&
+        !syncState.isRunning;
     return [
       IconButton(
-        onPressed: () {
-          _updateProfiles();
-        },
-        icon: const Icon(Icons.sync),
+        onPressed:
+            canSync ? () => globalState.appController.syncAllProfiles() : null,
+        icon: SyncAllIcon(size: 24),
         tooltip: appLocalizations.syncAll,
       ),
       IconButton(

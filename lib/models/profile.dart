@@ -150,6 +150,16 @@ extension ProfilesExt on List<Profile> {
   }
 }
 
+/// 「全部同步」要更新的配置：跳过本地文件与关闭「跟随更新」的配置。
+/// 关闭该开关的配置只能在它自己的编辑页用右上角的更新按钮手动更新。
+List<Profile> getSyncAllTargets(Iterable<Profile> profiles) {
+  return profiles
+      .where(
+        (profile) => profile.type == ProfileType.url && profile.followUpdate,
+      )
+      .toList();
+}
+
 extension ProfileExtension on Profile {
   ProfileType get type =>
       url.isEmpty == true ? ProfileType.file : ProfileType.url;

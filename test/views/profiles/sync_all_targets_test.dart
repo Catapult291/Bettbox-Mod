@@ -1,5 +1,4 @@
 import 'package:bett_box/models/models.dart';
-import 'package:bett_box/views/profiles/profiles.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Profile _profile({required String id, String url = '', bool followUpdate = true}) {
