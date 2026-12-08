@@ -1,6 +1,6 @@
 # 相对上游 Bettbox 的改动清单
 
-- 基线：`appshubcc/Bettbox` `main` @ `70b6077`（2026-09-10）；上游补丁跟进至 `31893466`（2026-09-28）
+- 基线：`appshubcc/Bettbox` `main` @ `70b6077`（2026-09-10）；上游补丁跟进至 `84fa2816`（2026-12-03，本轮 Step 1–6 已覆盖 `31893466..84fa2816` 全部 274 个提交）
 - 范围：导入提交 `19d5e118` 之后的全部本地提交（含文档与构建配置类提交，归入第 9 节）
 - 查看完整差异：`git diff 19d5e118 HEAD`
 - 本仓库当前版本：`1.19.29`（tag `v1.19.29` 随本提交推送发布）
@@ -96,6 +96,12 @@
 | 81 | 分流 | 进程分流改为代理设置的例外层：白名单不再把名单外进程改判直连，三种出站模式下都生效 | v1.19.28 |
 | 82 | 更新 | 修更新检查：gzip 响应体导致 ETag 中毒，手动检查误报「已是最新」 | v1.19.29 |
 | 83 | 稳定性 | Windows 开机自启动计划任务改为普通完整性运行：提权窗口不再挡住 EcoPaste 等低权限剪贴板工具的 Win+V | v1.19.29 |
+| 84 | 上游跟进 | 上游合并 Step 1：IPC/YAML 小修复（A1–A3 已合/B1–B2 不合） | 未发版 |
+| 85 | 上游跟进 | 上游合并 Step 2：配置/订阅/备份安全修复（A4 已合/B3–B7 不合） | 未发版 |
+| 86 | 上游跟进 | 上游合并 Step 3：fail-fast 思想移植（A5 已合/B8–B9 不合） | 未发版 |
+| 87 | 上游跟进 | 上游合并 Step 4：Android 兼容组（A6–A9 已合/B10–B12 不合） | 未发版 |
+| 88 | 上游跟进 | 上游合并 Step 5：Windows/helper/只读诊断修复（A10–A13 已合/B13–B16 不合） | 未发版 |
+| 89 | 上游跟进 | 上游合并 Step 6 收尾：基线前移到 `84fa2816`，S12 尾巴结论与统一验证 | 未发版 |
 
 ---
 
@@ -3896,3 +3902,47 @@ helper 的 Job 改动只做静态检查，未在本机跑 `cargo test --features
 - bypass `::1`：系统代理启用后注册表 bypass 串无裸 `::1`。
 - http 回环：`http://127.0.0.1:<port>` 与 `http://[::1]:<port>` 走 DIRECT。
 - widget 重加：桌面端删掉网络检测 widget 后重加，IP 立刻刷新（无需等 30min 对账）。
+
+---
+
+## 89. 上游合并 Step 6 收尾：基线前移到 `84fa2816`（2026-12-08）
+
+本轮基线 `6fefa848`（Step 0 落定）→ HEAD `88336d4f`，共 15 个提交
+（12 个 port/docs + Step 0 的 3 个前置修复），`31893466..84fa2816` 的 274 个提交逐个有结论。
+`pubspec.yaml` 版本未动（`1.19.29+2026111301`，HEAD 与工作区一致）；
+工作区干净（仅 `?? Bettbox-windows/` 未跟踪构建产物，不入库）。
+
+**S12 尾巴结论（`a8c275d9..84fa2816`，按计划 S12 口径挑收）**：
+
+| 上游提交 | 结论 | 去向 |
+| --- | --- | --- |
+| `88e54101` Close TUN gracefully on exit | 已合（部分） | Step 4 A8：Dart 侧思想 Mod 已有，只取安装包等待 4→10 秒 |
+| `cc23dc4c` / `fcfbf134` Android 前台保活与刷新 | 已合 | Step 4 A6 前后台与电池优化组 |
+| `e38b5e3f` Fix message mask in small windows | 有意不合 | Step 5 B13：Mod 同文件已重构为 `FadeThroughBox` + 右栏布局，行号对不上不硬合 |
+| `dea49793` Avoid complex keys in YAML output | 有意不合 | Step 1 B2：依赖 B1 且无调用点，不移植 |
+| `b7a21cc3` Install updates via default installer | 有意不合 | 计划明确排除（`f0e8bb6b/b7a21cc3` 应用内下载安装更新，纯新功能按“只收稳定修复”不收） |
+| `611b011c` / `94b03a11` SignPath 签名开关 | 有意不合 | Mod 第 49 节已有 SignPath 全链路（门控 + 通道策略 + 顺序硬约束）；上游这两笔是其仓库的开关微调，无行为修复，不跟 |
+| `84fa2816` Bump version | 有意不合 | 纯上游版本号抬升；Mod 按红线第 7 条合完之前不动版本，不跟 |
+
+**统一验证（本步实测，UTC+8）**：
+
+- `flutter analyze lib test`：`No issues found!`。
+- Dart 触及单测：`test/clash` + `profile_save` + `config_compat` + `profile_recovery` +
+  `sync_all_targets` + `proxy_manager` + `system_proxy` + `request_proxy_switch`，
+  **56 项全过**（含 Step 5 新增的 bypass 回环用例）。
+- Rust：`cargo test --manifest-path rust/bettbox-native/Cargo.toml --lib system_proxy`
+  7 项通过 + 2 项本机往返忽略；`cargo test --manifest-path services/helper/Cargo.toml
+  --features windows-service` **27 项全过**（含 Step 5 的 Job 绑定，补上 Step 5 留的“只做静态检查”缺口）。
+- 整包构建（桌面包/APK/真机）按计划只在明确要求时做，本步未执行，不计入完成标准。
+
+**统一待验清单（桌面包/真机项，逐项打勾，`[ ]` = 未执行）**：
+
+- [ ] Step 4 遗留：Gradle/真机编译验证（Kotlin/C++/Dart 接口变更，未改 FFI 签名）。
+- [ ] Step 5-1 helper Job：helper 被杀后内核是否同死（任务管理器对照）。
+- [ ] Step 5-2 bypass `::1`：系统代理启用后注册表 bypass 串无裸 `::1`。
+- [ ] Step 5-3 http 回环：`http://127.0.0.1:<port>` 与 `http://[::1]:<port>` 走 DIRECT。
+- [ ] Step 5-4 widget 重加：桌面端删掉网络检测 widget 后重加，IP 立刻刷新。
+- [ ] Step 3 遗留：真机验证（计划原文留到 Step 6 统一做，本步未执行）。
+
+**完成标准**：`git log` 每步可追溯（Step 0–6 共 15 提交）、`CHANGES` 与代码一致（§84–§89）、
+无悬空 WIP（`git status --short` 仅 `?? Bettbox-windows/`）。
