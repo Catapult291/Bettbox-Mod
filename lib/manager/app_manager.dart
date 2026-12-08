@@ -58,7 +58,12 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       });
     });
     ref.listenManual(checkIpProvider, (prev, next) {
-      if (next.b && (prev?.a != next.a)) {
+      if (!next.b) return;
+      if (prev?.b == false) {
+        // 桌面端 dashboard widget 被删掉后整个 provider 重建：b 从 false 翻 true，
+        // 但 a（checkIpNum）没变，按旧条件会漏掉这次刷新。widget 重加必须立刻刷一次。
+        detectionState.startCheck(immediate: true);
+      } else if (prev?.a != next.a) {
         detectionState.startCheck();
       }
     });

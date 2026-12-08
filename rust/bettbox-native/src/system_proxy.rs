@@ -99,10 +99,15 @@ pub struct ClaimReport {
 /// 由绕过域名列表拼出 `INTERNET_PER_CONN_PROXY_BYPASS` 的值。
 ///
 /// 与旧插件一致：固定以 `<local>` 开头，其后逐个追加；空项被跳过（旧实现会留下
-/// 一个空段）。
+/// 一个空段）。`::1` 的裸写法被 WinINet 拒绝，过滤掉（上游 `7d451537` 同理）。
 pub fn build_bypass(domains: &[String]) -> String {
     let mut parts = vec!["<local>".to_string()];
-    parts.extend(domains.iter().filter(|domain| !domain.is_empty()).cloned());
+    parts.extend(
+        domains
+            .iter()
+            .filter(|domain| !domain.is_empty() && domain.as_str() != "::1")
+            .cloned(),
+    );
     parts.join(";")
 }
 
@@ -513,6 +518,23 @@ mod tests {
         assert_eq!(
             build_bypass(&["localhost".to_string(), String::new(), "127.*".to_string()]),
             "<local>;localhost;127.*"
+        );
+    }
+
+    #[test]
+    fn bypass_filters_bare_ipv6_loopback() {
+        assert_eq!(
+            build_bypass(&["::1".to_string()]),
+            "<local>",
+            "裸 ::1 会被 WinINet 拒绝，必须过滤（上游 7d451537）"
+        );
+        assert_eq!(
+            build_bypass(&[
+                "localhost".to_string(),
+                "::1".to_string(),
+                "[::1]".to_string()
+            ]),
+            "<local>;localhost;[::1]"
         );
     }
 
