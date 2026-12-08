@@ -3834,3 +3834,65 @@ rust 工作区与 helper 均为 advisories ok），本轮按「用升级后的�
 Gradle/真机编译验证按计划留到 Step 6（本步只碰 Kotlin/C++/Dart 接口，未改 FFI 签名）。
 
 **未决**：无。
+
+---
+
+## 88. 上游合并 Step 5：Windows/helper/只读诊断修复（2026-12-08）
+
+本轮基线 `d11e0950`（Step 4 落定）。按 `docs/upstream-merge-1.20-plan.md` Step 5 执行，
+8 个候选逐个有结论（计划里的 `e38b155d` 实为 `e38c155d`，按后者执行）。
+编号沿第 87 节续编（A = 已合，B = 有意不合）。
+
+**已合**：
+
+- **A10** `port(upstream-2c03f845)` helper 内核进程绑 Job（`services/helper/src/ops.rs`、
+  `services/helper/Cargo.toml`）。内核 `Child` 改由 `ManagedProcess` 持有，
+  Windows 侧建 `KILL_ON_JOB_CLOSE` 的 Job 并把内核进程绑进去：helper 崩溃/被杀时
+  内核同死，不再留下无托管者的孤儿内核进程。`bind` 失败按 `ok()` 忽略，
+  不影响原有启停流程。安装包侧（`inno_setup.iss` 明文 key + `HELPER_PIPE_NAME`
+  变量）Mod 已有第 23 节（key 文件下发）与第 35 节（helper 子命令装服务），不取。
+- **A11** `port(upstream-7d451537)` bypass 过滤裸 `::1`（`rust/bettbox-native/src/system_proxy.rs`）。
+  `build_bypass` 过滤 `::1`（WinINet 拒绝该写法，`[::1]` 保留），配 Rust 单测
+  `bypass_filters_bare_ipv6_loopback`。Mod 已无上游的 `proxy_plugin.cpp`
+  （第 36 节并入 Rust），Dart 侧 `defaultBypassDomain` 沿用 Mod 现有值，不做
+  `bypassDomainSafeFromJson` 迁移（旧配置里的 `::1` 由本补丁在拼 bypass 串时过滤）。
+- **A12** `port(upstream-e38c155d)` http 回环判定（`lib/common/http.dart`）。
+  `handleFindProxy` 从字面量 `127.0.0.1` 扩到 `isLoopback`（`127/8`、`::1`、
+  `localhost` 大小写）：本机地址一律 DIRECT，不再经内核代理。
+  该提交的其余部分（`prepend-rules` 回环开关、`needSetup` 加 `listenPorts`、
+  开关 UI + 7 套 arb/l10n）按红线第 5 条不合——回环开关会与进程分流例外层
+  （第 81 节）在规则链头部叠加两套 REJECT，语义冲突。
+- **A13** `port(upstream-cdac74ba)` widget 重加刷新（`lib/manager/app_manager.dart`）。
+  `checkIpProvider` 监听：`b` 为 false 直接返回；`b` 从 false 翻 true
+  （桌面端 dashboard widget 删掉后 provider 重建）立刻
+  `startCheck(immediate: true)`，`a` 未变不再漏刷；其余沿用旧条件。
+  上游同提交的 `state.dart` 改动只是 `startCheck` 加 `force` 参数，
+  Mod 侧 `startCheck` 无该参数、无调用点，不移植。
+
+**有意未吸收的**：
+
+- **B13** `e38b5e3f` 小窗口消息遮罩：`message_manager.dart` 的居中弹窗在
+  高度极小的窗口下仍按 `kToolbarHeight + 8` 顶边距，可能被窗口按钮遮挡；
+  Mod 同文件已重构为 `FadeThroughBox` + 右栏布局（`QuickSidebar`），
+  上游的 `message_manager.dart` 行号对不上，按“绞在一起就不硬合”不移植。
+- **B14** `c590233b` 内核内存读数口径：上游从 `runtime.MemStats` 改走
+  `runtime/metrics` 四项堆口径；Mod 第 59 节已是“应用专用工作集 +
+  内核 IPC 读数 + 1500ms 超时兜底”，口径按 Mod 优先，大概率不合（计划原话），不移植。
+- **B15** `9769aec0` 面板隐藏暂停轮询：上游在三个 widget 的 `_updateXxx` 里加
+  `TickerMode` 守卫；Mod 首页刷新走 `dashboardRefreshManager.tick2s/tick5s`
+  集中节拍（`app_manager/_updateDashboardRefreshState` 已按可见性启停），
+  单 widget 再加守卫属于重复节流，不移植。
+- **B16** `c7dec792` 测速卡死探针：上游改的是网络工具箱测速页
+  （`lib/pages/speed_test.dart`，S11 明确排除的新功能页），Mod 无此文件，不移植。
+
+**验证**：`flutter analyze` 4 个触及 Dart 文件干净（`No issues found!`）；
+`flutter test test/manager/proxy_manager_test.dart test/common/system_proxy_test.dart test/common/request_proxy_switch_test.dart` 15 项通过；
+`cargo test --lib system_proxy` 7 项通过（含新增 `bypass_filters_bare_ipv6_loopback`）+ 2 项本机往返忽略。
+helper 的 Job 改动只做静态检查，未在本机跑 `cargo test --features windows-service`（Windows 本机可跑，留到 Step 6 统一验证）。
+
+**未决（待验清单，本步先记不清零）**：
+
+- helper Job：helper 被杀后内核是否同死（任务管理器对照）。
+- bypass `::1`：系统代理启用后注册表 bypass 串无裸 `::1`。
+- http 回环：`http://127.0.0.1:<port>` 与 `http://[::1]:<port>` 走 DIRECT。
+- widget 重加：桌面端删掉网络检测 widget 后重加，IP 立刻刷新（无需等 30min 对账）。
