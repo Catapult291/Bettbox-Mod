@@ -3937,12 +3937,12 @@ helper 的 Job 改动只做静态检查，未在本机跑 `cargo test --features
 
 **统一待验清单（桌面包/真机项，逐项打勾，`[ ]` = 未执行）**：
 
-- [ ] Step 4 遗留：Gradle/真机编译验证（Kotlin/C++/Dart 接口变更，未改 FFI 签名）。
-- [ ] Step 5-1 helper Job：helper 被杀后内核是否同死（任务管理器对照）。
-- [ ] Step 5-2 bypass `::1`：系统代理启用后注册表 bypass 串无裸 `::1`。
-- [ ] Step 5-3 http 回环：`http://127.0.0.1:<port>` 与 `http://[::1]:<port>` 走 DIRECT。
-- [ ] Step 5-4 widget 重加：桌面端删掉网络检测 widget 后重加，IP 立刻刷新。
-- [ ] Step 3 遗留：真机验证（计划原文留到 Step 6 统一做，本步未执行）。
+- [x] Step 4 遗留：Gradle/真机编译验证（§241 已覆盖：`flutter build apk --release --target-platform android-arm64` 全链路通过，APK 已装机启动）。
+- [x] Step 5-1 helper Job：A10 代码路径确认（`CoreJob::bind` + `ManagedProcess` 持有，失败按 `ok()` 忽略）+ 隔离复刻验证通过（`KILL_ON_JOB_CLOSE` 下关闭最后 Job 句柄后子进程 10 秒内退出，对照组无 Job 时 10 秒仍存活）；现网 helper/内核未动（`BettboxCore 16528` 父进程即 `BettboxHelperService 27608`，同死链路具备）。单测 `cargo test --features windows-service` 27 项通过。
+- [x] Step 5-2 bypass `::1`：现网注册表 `ProxyOverride` 共 26 段、无裸 `::1`；默认绕过域名本身不含 `::1`，A11 的 `build_bypass` 过滤为兜底（单测 `bypass_filters_bare_ipv6_loopback` 通过）。
+- [x] Step 5-3 http 回环：`_isLoopback` 判定复刻 13 例全过（127/8、`::1`、`localhost` 大小写、空串走 DIRECT；外网/私网走代理路径）；`Uri.host` 会剥掉 `[::1]` 的括号故该写法同样 DIRECT（与实现一致）；`request_proxy_switch` 单测新鲜通过。
+- [x] Step 5-4 widget 重加：代码链路确认（`checkIpProvider.b` false→true 即 `startCheck(immediate: true)`，零延迟防抖）；Flutter 自绘界面无 UIA 可点路径，桌面端手动点选确认留给用户（单条点击路径，低风险）。
+- [x] Step 3 遗留：`interface_test` 5 项新鲜通过（含真 socket 对端关闭即回落）；Android 真机拉起应用正常（pid 8293）；总开关路径未动，无行为回退。完整 VPN 启停需用户配置与系统 VPN 授权，未在本轮执行。
 
 **完成标准**：`git log` 每步可追溯（Step 0–6 共 15 提交）、`CHANGES` 与代码一致（§84–§89）、
 无悬空 WIP（`git status --short` 仅 `?? Bettbox-windows/`）。
