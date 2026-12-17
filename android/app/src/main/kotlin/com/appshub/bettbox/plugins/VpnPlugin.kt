@@ -353,12 +353,16 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
         if (!canApply) return false
 
-        Core.startTun(
+        val applied = Core.startTun(
             fd = fd,
             protect = this@VpnPlugin::protect,
             resolverProcess = this@VpnPlugin::resolverProcess,
         )
-        return true
+        if (!applied) {
+            android.util.Log.e("VpnPlugin", "Access control refresh failed: core rejected TUN")
+            runCatching { android.os.ParcelFileDescriptor.adoptFd(fd).close() }
+        }
+        return applied
     }
 
     private suspend fun establishTun(service: BettboxVpnService, options: VpnOptions): Int {
@@ -706,11 +710,23 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
         if (!canStart) return
 
-        com.appshub.bettbox.core.Core.startTun(
+        val tunStarted = com.appshub.bettbox.core.Core.startTun(
             fd = fd ?: 0,
             protect = this@VpnPlugin::protect,
             resolverProcess = this@VpnPlugin::resolverProcess,
         )
+        if (!tunStarted) {
+            // 内核没接管 TUN 时界面必须回到停止态：否则显示「运行中」，实际没有任何
+            // 流量进内核（见 `.grok/stage-log.md` §243 的第三处差异）。
+            android.util.Log.e("VpnPlugin", "Core.startTun failed")
+            runCatching { Core.stopTun() }
+            GlobalState.runLock.withLock { GlobalState.updateRunState(RunState.STOP) }
+            if (notifyOnFailure) {
+                ServicePlugin.notifyVpnStartFailed()
+                ServicePlugin.notifyRunStateChanged(RunState.STOP)
+            }
+            return
+        }
 
         GlobalState.runLock.withLock {
             if (GlobalState.currentRunState != RunState.START) {

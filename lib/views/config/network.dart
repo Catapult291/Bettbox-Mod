@@ -316,13 +316,20 @@ class TunStackItem extends ConsumerWidget {
     final stack = ref.watch(
       patchClashConfigProvider.select((state) => state.tun.stack),
     );
+    // 安卓上 `system`/`mixed` 的 TCP 由内核 TCP 承接，本应用被排除在 VPN 外时回包
+    // 进不了 TUN（§243），因此这两档在安卓不提供；配置管道也会把它们改写成 mips，
+    // 所以这里直接按 mips 展示，避免副标题显示一个不会生效的值。
+    final options = system.isAndroid
+        ? TunStack.values.where((e) => e.isUserSpace).toList()
+        : TunStack.values;
+    final shown = options.contains(stack) ? stack : TunStack.mips;
 
     return ListItem.options(
       title: Text(appLocalizations.stackMode),
-      subtitle: Text(stack.name),
+      subtitle: Text(shown.name),
       delegate: OptionsDelegate<TunStack>(
-        value: stack,
-        options: TunStack.values,
+        value: shown,
+        options: options,
         textBuilder: (value) => value.name,
         onChanged: (value) async {
           if (value == null) {

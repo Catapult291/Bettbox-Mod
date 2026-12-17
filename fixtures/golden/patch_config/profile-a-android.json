@@ -3277,7 +3277,7 @@
       "dns-hijack": [
         "any:53"
       ],
-      "stack": "mixed",
+      "stack": "mips",
       "route-address": [],
       "route-exclude-address": [],
       "auto-route": false,

@@ -84,6 +84,9 @@ abstract class AndroidVpnOptions with _$AndroidVpnOptions {
     @Default('config') String routeMode,
     required String dnsServerAddress,
     @Default(false) bool dozeSuspend,
+    /// 内核当前 TUN 栈（`Mips`/`GVisor`/`System`/`Mixed`，取自内核
+    /// `getAndroidVpnOptions`）。Kotlin 侧据此决定是否把自身排除在 VPN 外。
+    @Default('') String stack,
   }) = _AndroidVpnOptions;
 
   factory AndroidVpnOptions.fromJson(Map<String, Object?> json) =>

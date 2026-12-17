@@ -114,7 +114,16 @@ enum Network { tcp, udp }
 
 enum ProxiesSortType { none, delay, name }
 
-enum TunStack { gvisor, system, mixed }
+enum TunStack {
+  gvisor,
+  system,
+  mixed,
+  mips;
+
+  /// 用户态栈：TCP 在应用进程内终止、回包直接写回 TUN fd。安卓只有这两档可用
+  /// （`system`/`mixed` 的 TCP 走内核 TCP，本应用被排除在 VPN 外时回包进不了 TUN）。
+  bool get isUserSpace => this == TunStack.mips || this == TunStack.gvisor;
+}
 
 enum AccessControlMode { acceptSelected }
 

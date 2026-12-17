@@ -132,12 +132,22 @@ class BettboxVpnService : VpnService(), BaseServiceInterface {
                     .onFailure { Log.e(TAG, "Failed to allow package $appPkg: ${it.message}", it) }
             }
         }
-        // 无论访问控制怎么配，都把自身排除在自己的 VPN 之外：VPN 默认会捕获本应用
-        // 自己的流量，配置里的「代理更新」关掉后订阅更新走直连，也会被自己的 VPN
-        // 按路由规则送进内核出站（表现为「关掉启动开关才能更新配置」）。经
-        // mixed-port 的本机请求走 loopback，不受此排除影响。
-        runCatching { addDisallowedApplication(packageName) }
-            .onFailure { Log.e(TAG, "Failed to exclude self from VPN: ${it.message}", it) }
+        // 只在用户态栈下把自身排除在自己的 VPN 之外：VPN 默认会捕获本应用自己的
+        // 流量，配置里的「代理更新」关掉后订阅更新走直连，也会被自己的 VPN 按路由
+        // 规则送进内核出站（表现为「关掉启动开关才能更新配置」）。经 mixed-port 的
+        // 本机请求走 loopback，不受此排除影响。
+        //
+        // `system`/`mixed` 栈的 TCP 由内核 TCP 承接，回包从被排除的 UID 按物理路由
+        // 发出、进不了 TUN，排除自身就等于让 TUN 内 TCP 全断（DNS 劫持走的是用户态
+        // UDP，看起来仍然正常）。见 `.grok/stage-log.md` §243。
+        val stack = options.stack.lowercase()
+        val selfExclusionSafe = stack.isEmpty() || stack == "mips" || stack == "gvisor"
+        if (selfExclusionSafe) {
+            runCatching { addDisallowedApplication(packageName) }
+                .onFailure { Log.e(TAG, "Failed to exclude self from VPN: ${it.message}", it) }
+        } else {
+            Log.w(TAG, "Skip self exclusion: stack $stack cannot carry self TCP")
+        }
 
         setSession("Bettbox")
         setBlocking(false)

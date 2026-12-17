@@ -138,6 +138,19 @@ pub fn patch_config(input: &Value) -> Result<Value, String> {
         .cloned()
         .unwrap_or_else(|| vec![Value::String("any:53".to_string())]);
     tun.insert("dns-hijack".to_string(), Value::Array(dns_hijack));
+    // 安卓只能用用户态栈：`system`/`mixed` 的 TCP 由内核 TCP 承接，而本应用被排除在
+    // 自己的 VPN 之外时，回包会按物理路由发出、进不了 TUN，TUN 内 TCP 全断（UDP 走
+    // 用户态栈，所以 DNS 劫持看起来仍正常）。见 `.grok/stage-log.md` §243。
+    // `gvisor` 同为用户态栈，保留它供排查时手动切换。
+    if is_android {
+        let stack = tun
+            .get("stack")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if stack.is_empty() || stack == "mixed" || stack == "system" {
+            tun.insert("stack".to_string(), Value::String("mips".to_string()));
+        }
+    }
     tun.insert("auto-route".to_string(), Value::Bool(!is_android));
     tun.insert(
         "auto-detect-interface".to_string(),
@@ -935,6 +948,34 @@ mod tests {
         let output = patch_config(&input).unwrap();
         let members = output["proxy-groups"][0]["proxies"].as_array().unwrap();
         assert_eq!(members, &vec![json!("节点1"), json!("节点2")]);
+    }
+
+    #[test]
+    fn android_forces_userspace_tun_stack() {
+        // `system`/`mixed` 的 TCP 走内核 TCP，安卓上本应用被排除在 VPN 外时回包进不了
+        // TUN（§243）。因此安卓配置里这两档一律改写成 mips，gvisor 保留。
+        for (input_stack, expected) in [
+            ("mixed", "mips"),
+            ("system", "mips"),
+            ("", "mips"),
+            ("mips", "mips"),
+            ("gvisor", "gvisor"),
+        ] {
+            let mut input = minimal_input();
+            input["env"]["isAndroid"] = json!(true);
+            input["patch"]["tun"]["stack"] = json!(input_stack);
+            let output = patch_config(&input).unwrap();
+            assert_eq!(
+                output["tun"]["stack"], expected,
+                "安卓 stack={input_stack:?} 应改写成 {expected}"
+            );
+        }
+
+        // 非安卓保持用户选择，方便桌面用 system/mixed。
+        let mut input = minimal_input();
+        input["patch"]["tun"]["stack"] = json!("mixed");
+        let output = patch_config(&input).unwrap();
+        assert_eq!(output["tun"]["stack"], "mixed");
     }
 
     #[test]

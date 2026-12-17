@@ -21,6 +21,9 @@ type AndroidVpnOptions struct {
 	DozeSuspend           bool           `json:"dozeSuspend"`
 	DisableIcmpForwarding bool           `json:"disableIcmpForwarding"`
 	Mtu                   uint32         `json:"mtu"`
+	// 内核当前使用的 TUN 栈（`Mips`/`GVisor`/`System`/`Mixed`）。Kotlin 侧据此决定
+	// 是否把自身排除在 VPN 外：只有用户态栈能安全排除（见 `.grok/stage-log.md` §243）。
+	Stack string `json:"stack"`
 }
 
 type AccessControl struct {

@@ -116,7 +116,7 @@ func handleStopTun() {
 	}
 }
 
-func handleStartTun(fd int, callback unsafe.Pointer) {
+func handleStartTun(fd int, callback unsafe.Pointer) bool {
 	handleStopTun()
 	tunLock.Lock()
 	defer tunLock.Unlock()
@@ -125,8 +125,11 @@ func handleStartTun(fd int, callback unsafe.Pointer) {
 	if fd != 0 {
 		if currentConfig == nil {
 			log.Warnln("[APP] handleStartTun called before setupConfig")
-			handleStopTun()
-			return
+			// 这里不能再调 handleStopTun：它要在同一个不可重入的 tunLock 上加锁，
+			// 冷启动/小组件先拉 TUN 时会永久自锁。就地回退状态即可。
+			runTime = nil
+			releaseObject(callback)
+			return false
 		}
 		handler := &TunHandler{
 			callback: callback,
@@ -134,15 +137,18 @@ func handleStartTun(fd int, callback unsafe.Pointer) {
 		}
 		tunHandler.Store(handler)
 		initTunHook()
-		tunListener, _ := t.Start(fd, currentConfig.General.Tun.Device, currentConfig.General.Tun.Stack, currentConfig.General.Tun.DisableICMPForwarding, uint32(currentConfig.General.Tun.MTU), currentConfig.General.IPv6)
-		if tunListener != nil {
-			log.Infoln("TUN address: %v", tunListener.Address())
-			handler.listener = tunListener
-		} else {
-			removeTunHook()
+		tunListener, err := t.Start(fd, currentConfig.General.Tun.Device, currentConfig.General.Tun.Stack, currentConfig.General.Tun.DisableICMPForwarding, uint32(currentConfig.General.Tun.MTU), currentConfig.General.IPv6)
+		if err != nil || tunListener == nil {
+			log.Errorln("[APP] startTUN failed: %v", err)
 			tunHandler.Store(nil)
+			handler.close()
+			runTime = nil
+			return false
 		}
+		log.Infoln("TUN address: %v", tunListener.Address())
+		handler.listener = tunListener
 	}
+	return true
 }
 
 func handleGetRunTime() string {
@@ -196,6 +202,7 @@ func handleGetAndroidVpnOptions() string {
 		DozeSuspend:           state.CurrentState.VpnProps.DozeSuspend,
 		DisableIcmpForwarding: currentConfig.General.Tun.DisableICMPForwarding,
 		Mtu:                   uint32(currentConfig.General.Tun.MTU),
+		Stack:                 currentConfig.General.Tun.Stack.String(),
 	}
 	data, err := json.Marshal(options)
 	if err != nil {
@@ -272,9 +279,14 @@ func quickStart(initParamsChar *C.char, paramsChar *C.char, stateParamsChar *C.c
 }
 
 //export startTUN
-func startTUN(fd C.int, callback unsafe.Pointer) bool {
-	handleStartTun(int(fd), callback)
-	return true
+func startTUN(fd C.int, callback unsafe.Pointer) (ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Errorln("[APP] startTUN panic: %v", r)
+			ok = false
+		}
+	}()
+	return handleStartTun(int(fd), callback)
 }
 
 //export getRunTime
