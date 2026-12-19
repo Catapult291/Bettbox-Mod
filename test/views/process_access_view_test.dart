@@ -227,29 +227,6 @@ void main() {
     );
   });
 
-  testWidgets('白名单 + 非空名单显示代理出口说明，其他模式不显示', (tester) async {
-    await _pumpPage(
-      tester,
-      _config(
-        access: const ProcessAccessProps(
-          mode: ProcessAccessMode.whitelist,
-          paths: [r'C:\apps\a.exe'],
-        ),
-      ),
-    );
-    expect(
-      find.text(appLocalizations.processAccessWhitelistTarget),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text(appLocalizations.processAccessBlacklist));
-    await tester.pumpAndSettle();
-    expect(
-      find.text(appLocalizations.processAccessWhitelistTarget),
-      findsNothing,
-    );
-  });
-
   testWidgets('进程分流启用时切换出站模式走全量 setup', (tester) async {
     globalState.config = _config(
       access: const ProcessAccessProps(

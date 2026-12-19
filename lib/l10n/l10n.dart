@@ -5764,16 +5764,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Proxy exit follows the first MATCH of the final rules; falls back to GLOBAL when the target is direct or unusable.`
-  String get processAccessWhitelistTarget {
-    return Intl.message(
-      'Proxy exit follows the first MATCH of the final rules; falls back to GLOBAL when the target is direct or unusable.',
-      name: 'processAccessWhitelistTarget',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Mode`
   String get processAccessMode {
     return Intl.message('Mode', name: 'processAccessMode', desc: '', args: []);

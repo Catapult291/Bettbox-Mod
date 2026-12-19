@@ -654,9 +654,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "processAccessSelectedCount": m11,
     "processAccessWhitelist": MessageLookupByLibrary.simpleMessage("白名单"),
-    "processAccessWhitelistTarget": MessageLookupByLibrary.simpleMessage(
-      "代理出口取最终规则的首个 MATCH；目标为直连或不可用时回退 GLOBAL。",
-    ),
     "profile": MessageLookupByLibrary.simpleMessage("配置"),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("请输入有效间隔时间格式"),

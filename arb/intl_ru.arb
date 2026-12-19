@@ -710,7 +710,6 @@
   "autoGetNameTip": "Оставьте пустым — имя определится автоматически",
   "processAccess": "Маршрутизация по процессам",
   "processAccessDesc": "Настройка прямого соединения или прокси для каждого процесса",
-  "processAccessWhitelistTarget": "Выход прокси берётся из первого MATCH итоговых правил; при DIRECT или недоступности используется GLOBAL.",
   "processAccessMode": "Режим",
   "processAccessBlacklist": "Чёрный список",
   "processAccessWhitelist": "Белый список",

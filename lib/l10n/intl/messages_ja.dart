@@ -740,9 +740,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "processAccessSelectedCount": m11,
     "processAccessWhitelist": MessageLookupByLibrary.simpleMessage("ホワイトリスト"),
-    "processAccessWhitelistTarget": MessageLookupByLibrary.simpleMessage(
-      "プロキシ出口は最終ルールの最初の MATCH に従います。DIRECT や利用不可の場合は GLOBAL にフォールバックします。",
-    ),
     "profile": MessageLookupByLibrary.simpleMessage("プロファイル"),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("有効な時間を指定してください"),

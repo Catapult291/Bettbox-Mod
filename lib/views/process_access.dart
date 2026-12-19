@@ -105,13 +105,6 @@ class ProcessAccessView extends ConsumerWidget {
             ],
           ),
         ),
-        if (mode == ProcessAccessMode.whitelist && paths.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _HintRow(
-            icon: Icons.alt_route,
-            text: appLocalizations.processAccessWhitelistTarget,
-          ),
-        ],
         const SizedBox(height: 20),
         _ElevatedPanel(
           child: Column(
@@ -225,37 +218,6 @@ class ProcessAccessView extends ConsumerWidget {
           ? ProcessAccessMode.blacklist
           : access.mode,
       paths: paths,
-    );
-  }
-}
-
-/// 页面底部 / 白名单出口的说明行：小图标 + 次要正文。
-class _HintRow extends StatelessWidget {
-  const _HintRow({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(icon, size: 15, color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

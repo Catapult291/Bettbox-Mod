@@ -960,9 +960,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "processAccessWhitelist": MessageLookupByLibrary.simpleMessage(
       "Белый список",
     ),
-    "processAccessWhitelistTarget": MessageLookupByLibrary.simpleMessage(
-      "Выход прокси берётся из первого MATCH итоговых правил; при DIRECT или недоступности используется GLOBAL.",
-    ),
     "profile": MessageLookupByLibrary.simpleMessage("Профиль"),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage(

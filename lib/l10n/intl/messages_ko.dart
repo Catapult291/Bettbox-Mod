@@ -754,9 +754,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "processAccessSelectedCount": m11,
     "processAccessWhitelist": MessageLookupByLibrary.simpleMessage("화이트리스트"),
-    "processAccessWhitelistTarget": MessageLookupByLibrary.simpleMessage(
-      "프록시 출구는 최종 규칙의 첫 MATCH를 따르며, DIRECT이거나 사용할 수 없으면 GLOBAL로 대체합니다.",
-    ),
     "profile": MessageLookupByLibrary.simpleMessage("프로필"),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("올바른 시간 형식을 입력하세요"),

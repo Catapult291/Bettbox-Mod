@@ -706,7 +706,6 @@
   "autoGetNameTip": "خالی بگذارید تا نام به‌طور خودکار دریافت شود",
   "processAccess": "دسترسی بر اساس فرآیند",
   "processAccessDesc": "تعیین اتصال مستقیم یا پروکسی برای هر فرآیند",
-  "processAccessWhitelistTarget": "خروجی پروکسی از نخستین MATCH در قواعد نهایی گرفته می‌شود؛ در حالت مستقیم یا ناموجود به GLOBAL برمی‌گردد.",
   "processAccessMode": "حالت",
   "processAccessBlacklist": "لیست سیاه",
   "processAccessWhitelist": "لیست سفید",

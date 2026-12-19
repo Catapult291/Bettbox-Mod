@@ -935,9 +935,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "processAccessSelectedCount": m11,
     "processAccessWhitelist": MessageLookupByLibrary.simpleMessage("لیست سفید"),
-    "processAccessWhitelistTarget": MessageLookupByLibrary.simpleMessage(
-      "خروجی پروکسی از نخستین MATCH در قواعد نهایی گرفته می‌شود؛ در حالت مستقیم یا ناموجود به GLOBAL برمی‌گردد.",
-    ),
     "profile": MessageLookupByLibrary.simpleMessage("پروفایل"),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage(

@@ -706,7 +706,6 @@
   "autoGetNameTip": "留空则自动获取名称",
   "processAccess": "进程分流",
   "processAccessDesc": "按进程指定直连或代理",
-  "processAccessWhitelistTarget": "代理出口取最终规则的首个 MATCH；目标为直连或不可用时回退 GLOBAL。",
   "processAccessMode": "模式",
   "processAccessBlacklist": "黑名单",
   "processAccessWhitelist": "白名单",

@@ -705,7 +705,6 @@
   "autoGetNameTip": "Leave blank to get the name automatically",
   "processAccess": "Process Access",
   "processAccessDesc": "Specify direct or proxy access per process",
-  "processAccessWhitelistTarget": "Proxy exit follows the first MATCH of the final rules; falls back to GLOBAL when the target is direct or unusable.",
   "processAccessMode": "Mode",
   "processAccessBlacklist": "Blacklist",
   "processAccessWhitelist": "Whitelist",

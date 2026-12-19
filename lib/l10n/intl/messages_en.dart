@@ -923,9 +923,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "processAccessSelectedCount": m11,
     "processAccessWhitelist": MessageLookupByLibrary.simpleMessage("Whitelist"),
-    "processAccessWhitelistTarget": MessageLookupByLibrary.simpleMessage(
-      "Proxy exit follows the first MATCH of the final rules; falls back to GLOBAL when the target is direct or unusable.",
-    ),
     "profile": MessageLookupByLibrary.simpleMessage("Profile"),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("Please enter a valid interval"),
