@@ -616,7 +616,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter a valid hotkey",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("Install Time"),
-    "intelligentSelected": MessageLookupByLibrary.simpleMessage("Smart Select"),
     "internet": MessageLookupByLibrary.simpleMessage("Internet"),
     "interval": MessageLookupByLibrary.simpleMessage("Interval"),
     "intranetIP": MessageLookupByLibrary.simpleMessage("Local IP"),

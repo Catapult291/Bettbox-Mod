@@ -639,7 +639,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Введите корректное сочетание клавиш",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("Время установки"),
-    "intelligentSelected": MessageLookupByLibrary.simpleMessage("Умный выбор"),
     "internet": MessageLookupByLibrary.simpleMessage("Интернет"),
     "interval": MessageLookupByLibrary.simpleMessage("Интервал"),
     "intranetIP": MessageLookupByLibrary.simpleMessage("Локальный IP"),

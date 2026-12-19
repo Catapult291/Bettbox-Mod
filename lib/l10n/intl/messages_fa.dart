@@ -610,9 +610,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "لطفاً کلید میانبر معتبری وارد کنید",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("زمان نصب"),
-    "intelligentSelected": MessageLookupByLibrary.simpleMessage(
-      "انتخاب هوشمند",
-    ),
     "internet": MessageLookupByLibrary.simpleMessage("اینترنت"),
     "interval": MessageLookupByLibrary.simpleMessage("فاصله زمانی"),
     "intranetIP": MessageLookupByLibrary.simpleMessage("IP شبکه محلی"),

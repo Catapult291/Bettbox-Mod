@@ -81,13 +81,6 @@ class App {
         false;
   }
 
-  Future<List<String>> getChinaPackageNames() async {
-    final packageNamesRaw =
-        await methodChannel.invokeListMethod<String>('getChinaPackageNames') ??
-        const [];
-    return packageNamesRaw.map((e) => e.toString()).toList();
-  }
-
   Future<bool> openFile(String path) async {
     return await methodChannel.invokeMethod<bool>('openFile', {'path': path}) ??
         false;

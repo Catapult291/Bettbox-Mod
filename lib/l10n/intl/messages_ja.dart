@@ -489,7 +489,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "正しいショートカットキーを入力してください",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("インストール日時"),
-    "intelligentSelected": MessageLookupByLibrary.simpleMessage("スマート選択"),
     "internet": MessageLookupByLibrary.simpleMessage("インターネット"),
     "interval": MessageLookupByLibrary.simpleMessage("間隔"),
     "intranetIP": MessageLookupByLibrary.simpleMessage("ローカル IP"),

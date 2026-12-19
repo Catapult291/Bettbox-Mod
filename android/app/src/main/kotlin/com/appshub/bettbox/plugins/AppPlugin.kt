@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
@@ -42,9 +41,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.lang.ref.WeakReference
-import java.security.cert.CertificateFactory
-import java.security.cert.X509Certificate
-import java.util.concurrent.ConcurrentHashMap
 import android.content.res.Configuration
 import android.net.Uri
 import android.graphics.Bitmap
@@ -59,7 +55,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     private lateinit var scope: CoroutineScope
     private var vpnCallBack: (() -> Unit)? = null
     private val packages = mutableListOf<Package>()
-    private val chinaPackageCache = ConcurrentHashMap<String, Boolean>()
 
     private val iconCacheDir by lazy {
         File(BettboxApplication.getAppContext().cacheDir, "app_icons").apply {
@@ -75,55 +70,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
         private const val CACHE_MAX_FILES = 500
         private const val PNG_MAGIC_SIZE = 8
-
-        private val SKIP_PREFIX_LIST = listOf(
-            "com.google", "com.android.chrome", "com.android.vending", "com.facebook",
-            "com.instagram", "com.whatsapp", "com.twitter", "com.linkedin", "com.snapchat",
-            "com.amazon", "com.microsoft", "com.apple", "com.dropbox", "com.mozilla",
-            "com.brave", "com.duckduckgo", "com.vivaldi", "com.kiwibrowser",
-            "org.torproject.torbrowser", "com.opera.browser", "com.lemon.browser",
-            "net.waterfox", "ch.protonmail", "org.thoughtcrime.securesms", "org.telegram",
-            "com.surfshark", "com.netflix", "com.spotify", "tv.twitch", "com.hulu",
-            "com.disney", "com.hbo", "com.primevideo", "com.zhiliaoapp.musically",
-            "com.nytimes", "bbc.mobile", "com.wsj", "com.bloomberg", "com.medium",
-            "com.quora", "com.github", "io.github", "com.slack", "com.notion", "us.zoom",
-            "com.discord", "com.reddit", "com.pinterest", "com.tumblr", "jp.naver.line",
-            "com.skype", "com.box", "org.wikipedia", "com.gitlab", "com.openai",
-            "com.valvesoftware", "com.roblox", "com.ea.gp", "com.ubisoft",
-            "com.sogou.activity.src", "com.qihoo.browser", "com.qihoo.haosou",
-            "com.liebao", "com.mx.browser", "com.browser2345", "com.ijinshan.browser",
-            "com.quark.browser", "com.ylmf.androidclient", "mark.via", "com.xbrowser.play",
-            "com.mycompany.app.soulbrowser", "com.hshentong.alook", "info.bmmk.mbrowser",
-            "com.rainsee.browser", "com.liuzh.browser", "com.yuzhe.browser",
-            "org.easyweb.browser", "any.browser", "us.spotco.fennec_dos",
-            "app.grapheneos.vanadium", "org.ironfoxoss", "com.samsung.android.app.sbrowser",
-            "com.mi.global.browser", "com.android.browser", "com.huawei.browser",
-            "com.hihonor.browser", "com.heytap.browser", "com.coloros.browser",
-            "com.oppo.browser", "com.vivo.browser", "com.bbk.browser", "com.meizu.browser",
-            "com.meizu.mbrowser", "com.lenovo.browser", "com.zte.browser", "com.gionee.browser"
-        )
-
-        private val CHINA_APP_PREFIX_LIST = listOf(
-            "com.tencent", "com.alibaba", "com.ali", "com.alipay", "com.taobao", "com.baidu",
-            "com.iqiyi", "com.bytedance", "com.ss.android", "com.kuaishou", "com.smile.gifmaker",
-            "com.xunmeng", "com.pinduoduo", "com.sankuai", "com.meituan", "com.jingdong",
-            "com.jd", "tv.danmaku", "com.sina", "com.weibo", "com.sohu", "com.netease",
-            "com.zhihu", "com.xingin", "com.huawei", "com.xiaomi", "com.miui", "com.oppo",
-            "com.coloros", "com.oplus", "andes.oplus", "com.vivo", "com.bbk", "com.iqoo",
-            "com.meizu", "com.flyme", "com.gionee", "cn.nubia", "com.zte", "com.lenovo",
-            "com.oneplus", "com.qihoo", "com.360", "com.ijiami", "com.bangcle", "com.secneo",
-            "com.kiwisec", "com.stub", "com.wrapper", "cn.securitystack", "com.mogosec",
-            "com.secoen", "com.secshell", "com.umeng", "com.igexin", "cn.jpush", "cn.jiguang",
-            "com.bugly", "com.mob", "cn.wps", "com.kingsoft", "com.xunlei", "com.unionpay",
-            "com.cainiao", "com.sf", "com.sdu", "com.xiaojukeji", "com.autonavi", "com.amap",
-            "com.chinamobile", "com.chinaunicom", "com.chinatelecom", "com.icbc", "com.ccb",
-            "com.cmbchina", "com.mx", "com.qq", "app.eleven.com.fastfiletransfer",
-            "org.localsend.localsend_app"
-        )
-
-        private val CHINA_APP_REGEX by lazy {
-            ("(" + CHINA_APP_PREFIX_LIST.joinToString("|").replace(".", "\\.") + ").*").toRegex()
-        }
     }
 
     private var isBlockNotification = false
@@ -217,10 +163,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 val forceRefresh = call.argument<Boolean>("forceRefresh") ?: false
                 runCatching { result.success(getPackagesToList(forceRefresh)) }
                     .onFailure { result.error("GET_PACKAGES_FAILED", it.message, null) }
-            }
-            "getChinaPackageNames" -> scope.launch {
-                runCatching { result.success(getChinaPackageNamesList()) }
-                    .onFailure { result.error("GET_CHINA_PACKAGES_FAILED", it.message, null) }
             }
             "getPackageIcon" -> scope.launch {
                 val packageName = call.argument<String>("packageName")
@@ -425,9 +367,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             )
         }
 
-    private suspend fun getChinaPackageNamesList(): List<String> =
-        getPackages().map { it.packageName }.filter { isChinaPackage(it) }
-
     private fun cleanIconCache() {
         runCatching {
             iconCacheDir.listFiles()?.takeIf { it.size > CACHE_MAX_FILES }?.let { files ->
@@ -476,55 +415,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     suspend fun getText(text: String): String? = withContext(Dispatchers.Default) {
         channel.awaitResult<String>("getText", text)
     }
-
-    private fun isChinaPackage(packageName: String): Boolean =
-        chinaPackageCache.getOrPut(packageName) { isChinaPackageInternal(packageName) }
-
-    private fun isChinaPackageInternal(packageName: String): Boolean {
-        val context = BettboxApplication.getAppContext()
-        val pm = context.packageManager ?: return false
-        if (SKIP_PREFIX_LIST.any { packageName == it || packageName.startsWith("$it.") }) return false
-        if (packageName.matches(CHINA_APP_REGEX)) return true
-        if (isChinaCertificate(packageName, pm)) return true
-
-        val flags = PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS
-        runCatching {
-            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
-            } else {
-                pm.getPackageInfo(packageName, flags)
-            }
-            val components = mutableListOf<ComponentInfo>().apply {
-                packageInfo.services?.let { addAll(it) }
-                packageInfo.activities?.let { addAll(it) }
-                packageInfo.receivers?.let { addAll(it) }
-                packageInfo.providers?.let { addAll(it) }
-            }
-            if (components.any { it.name.matches(CHINA_APP_REGEX) }) return true
-        }
-        return false
-    }
-
-    private fun isChinaCertificate(packageName: String, pm: PackageManager): Boolean = runCatching {
-        val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
-        }
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            packageInfo.signingInfo?.apkContentsSigners
-        } else {
-            @Suppress("DEPRECATION")
-            packageInfo.signatures
-        }
-        signatures?.any { signature ->
-            val cert = CertificateFactory.getInstance("X.509")
-                .generateCertificate(java.io.ByteArrayInputStream(signature.toByteArray()))
-            cert is X509Certificate && (cert.subjectDN.name.contains("C=CN", ignoreCase = true) ||
-                cert.subjectDN.name.contains("C=86", ignoreCase = true))
-        } == true
-    }.getOrDefault(false)
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activityRef = WeakReference(binding.activity)

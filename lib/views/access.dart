@@ -321,38 +321,12 @@ class _AccessViewState extends ConsumerState<AccessView>
     );
   }
 
-  Future<void> _intelligentSelected() async {
-    final packageNames = ref.read(
-      packageListSelectorStateProvider.select(
-        (state) => state.list.map((item) => item.packageName),
-      ),
-    );
-    final commonScaffoldState = context.commonScaffoldState;
-    if (commonScaffoldState?.mounted != true) return;
-    final selectedPackageNames =
-        (await globalState.appController.safeRun<List<String>>(
-          needLoading: true,
-          () async {
-            return await app.getChinaPackageNames();
-          },
-        ))?.toSet() ??
-        {};
-    final acceptList = packageNames
-        .where((item) => !selectedPackageNames.contains(item))
-        .toList();
-    ref
-        .read(vpnSettingProvider.notifier)
-        .updateState(
-          (state) => state.copyWith.accessControl(acceptList: acceptList),
-        );
-  }
-
   Widget _buildSettingButton() {
     return IconButton(
-      onPressed: () async {
-        final res = await showSheet<int>(
+      onPressed: () {
+        showSheet<void>(
           context: context,
-          props: SheetProps(isScrollControlled: true),
+          props: const SheetProps(isScrollControlled: true),
           builder: (_, type) {
             return AdaptiveSheetScaffold(
               type: type,
@@ -361,9 +335,6 @@ class _AccessViewState extends ConsumerState<AccessView>
             );
           },
         );
-        if (res == 1) {
-          _intelligentSelected();
-        }
       },
       icon: const Icon(Icons.tune),
     );
@@ -1012,13 +983,6 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
             runSpacing: 16,
             spacing: 16,
             children: [
-              CommonChip(
-                avatar: const Icon(Icons.auto_awesome),
-                label: appLocalizations.intelligentSelected,
-                onPressed: () {
-                  Navigator.of(context).pop(1);
-                },
-              ),
               CommonChip(
                 avatar: const Icon(Icons.paste),
                 label: appLocalizations.clipboardImport,

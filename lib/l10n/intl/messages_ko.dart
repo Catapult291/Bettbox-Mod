@@ -501,7 +501,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "올바른 단축키를 입력하세요",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("설치 시간"),
-    "intelligentSelected": MessageLookupByLibrary.simpleMessage("스마트 선택"),
     "internet": MessageLookupByLibrary.simpleMessage("인터넷"),
     "interval": MessageLookupByLibrary.simpleMessage("간격"),
     "intranetIP": MessageLookupByLibrary.simpleMessage("내부 IP"),

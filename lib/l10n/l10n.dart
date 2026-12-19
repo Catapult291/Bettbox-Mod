@@ -2694,16 +2694,6 @@ class AppLocalizations {
     return Intl.message('Action', name: 'action', desc: '', args: []);
   }
 
-  /// `Smart Select`
-  String get intelligentSelected {
-    return Intl.message(
-      'Smart Select',
-      name: 'intelligentSelected',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Import from Clipboard`
   String get clipboardImport {
     return Intl.message(
