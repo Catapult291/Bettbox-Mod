@@ -127,9 +127,6 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
           }
           final columns = system.isAndroid
               ? 1
-              : profilesSelectorState.profiles.length <
-                    profilesSelectorState.columns
-              ? profilesSelectorState.profiles.length
               : profilesSelectorState.columns;
           return Align(
             alignment: Alignment.topCenter,
