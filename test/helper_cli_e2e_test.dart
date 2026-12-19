@@ -117,7 +117,9 @@ void main() {
       ]);
       expect(xml.exitCode, 0, reason: 'schtasks 查不到刚注册的任务');
       final xmlText = xml.stdout.toString();
-      expect(xmlText, contains('HighestAvailable'));
+      // LeastPrivilege 是默认权限级别，Task Scheduler 导出 XML 时会省略 RunLevel 元素；
+      // 只要不是 HighestAvailable 即表示任务按普通完整性运行。
+      expect(xmlText, isNot(contains('HighestAvailable')));
       expect(xmlText, contains('LogonTrigger'));
       expect(xmlText.toLowerCase(), contains(p.basename(executable).toLowerCase()));
 

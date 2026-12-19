@@ -52,7 +52,7 @@ pub mod core {
 
             unsafe {
                 let job = CreateJobObjectW(None, None)
-                    .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+                    .map_err(|e| std::io::Error::other(e.to_string()))?;
                 let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
                 limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
                 if let Err(e) = SetInformationJobObject(
@@ -62,13 +62,13 @@ pub mod core {
                     std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
                 ) {
                     let _ = CloseHandle(job);
-                    return Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()));
+                    return Err(std::io::Error::other(e.to_string()));
                 }
                 if let Err(e) =
                     AssignProcessToJobObject(job, HANDLE(child.as_raw_handle() as isize))
                 {
                     let _ = CloseHandle(job);
-                    return Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()));
+                    return Err(std::io::Error::other(e.to_string()));
                 }
                 Ok(Self(job))
             }
@@ -126,7 +126,8 @@ pub mod core {
             }
         };
 
-        if sha256 != env!("TOKEN") {
+        let expected = env!("TOKEN");
+        if sha256 != expected {
             let _ = file.unlock();
             let msg = format!("The SHA256 hash of the program requesting execution is: {}. The helper program only allows execution of applications with the SHA256 hash: {}.", sha256, env!("TOKEN"));
             log_message(msg.clone());

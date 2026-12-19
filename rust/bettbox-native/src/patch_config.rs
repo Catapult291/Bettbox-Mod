@@ -143,10 +143,7 @@ pub fn patch_config(input: &Value) -> Result<Value, String> {
     // 用户态栈，所以 DNS 劫持看起来仍正常）。见 `.grok/stage-log.md` §243。
     // `gvisor` 同为用户态栈，保留它供排查时手动切换。
     if is_android {
-        let stack = tun
-            .get("stack")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
+        let stack = tun.get("stack").and_then(Value::as_str).unwrap_or_default();
         if stack.is_empty() || stack == "mixed" || stack == "system" {
             tun.insert("stack".to_string(), Value::String("mips".to_string()));
         }
