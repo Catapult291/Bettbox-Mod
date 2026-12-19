@@ -817,6 +817,9 @@ class GlobalState {
     final currentScript = config.scriptProps.currentScript;
     final scriptApplies =
         currentScript != null && targetProfile.useScriptOverride;
+    final currentScriptContent = scriptApplies
+        ? await currentScript.readContent()
+        : '';
 
     // 合并入口：脚本求值与配置改写都在 Rust 内完成，整份配置只跨一次 FFI。
     //
@@ -832,7 +835,7 @@ class GlobalState {
         final options = currentScript.customOptions;
         return BettboxConfig.processProfile(
           jsonEncode(combinedInput),
-          currentScript.content,
+          currentScriptContent,
           customOptionsJson: options == null ? null : jsonEncode(options),
         );
       });

@@ -14,8 +14,9 @@ import 'package:bett_box/models/config.dart';
 String encodeConfigBlob(
   Config config,
   Set<ConfigSlice> changed,
-  Map<ConfigSlice, String> cache,
-) {
+  Map<ConfigSlice, String> cache, {
+  Map<ConfigSlice, String> overrides = const {},
+}) {
   final buffer = StringBuffer('{');
   var first = true;
   for (final slice in ConfigSlice.values) {
@@ -27,6 +28,10 @@ String encodeConfigBlob(
     if (encoded == null || changed.contains(slice)) {
       encoded = json.encode(slice.valueOf(config));
       cache[slice] = encoded;
+    }
+    final override = overrides[slice];
+    if (override != null) {
+      encoded = override;
     }
     buffer
       ..write('"')

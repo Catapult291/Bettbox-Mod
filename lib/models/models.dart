@@ -2,6 +2,7 @@ export 'app.dart';
 export 'clash_config.dart';
 export 'common.dart';
 export 'config.dart';
+export 'config_upstream.dart';
 export 'core.dart';
 export 'profile.dart';
 export 'selector.dart';

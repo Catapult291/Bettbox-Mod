@@ -1,5 +1,6 @@
 // ignore_for_file: invalid_annotation_target
 
+import 'dart:io';
 import 'dart:math';
 
 import 'package:bett_box/common/common.dart';
@@ -849,21 +850,97 @@ abstract class Script with _$Script {
   const factory Script({
     required String id,
     required String label,
-    required String content,
+    @Default('') String content,
     String? url,
     @JsonKey(name: 'custom-options') Map<String, bool>? customOptions,
+    String? digest,
+    @Default(false) bool compatible,
+    bool? volatile,
   }) = _Script;
 
-  factory Script.create({required String label, required String content, String? url}) {
-    return Script(id: utils.uuidV4, label: label, content: content, url: url);
+  factory Script.create({
+    required String label,
+    String content = '',
+    String? url,
+  }) {
+    return Script(
+      id: utils.uuidV4,
+      label: label,
+      content: content,
+      url: url,
+    );
   }
 
   factory Script.fromJson(Map<String, Object?> json) => _$ScriptFromJson(json);
 }
 
+final volatileScriptPattern = RegExp(r'\bDate\b|Math\s*\.\s*random');
+
 extension ScriptExt on Script {
   bool get isCompatibleWithBettbox {
+    if (compatible) return true;
     final head = content.length > 2000 ? content.substring(0, 2000) : content;
     return head.contains('Compatible_With_Bettbox');
+  }
+
+  /// 上游 1.20.x 把脚本源码外置到 `<数据目录>/scripts/<id>.js`：
+  /// `content` 非空时直接用，否则读取外置文件；文件不存在或数据目录不可用返回空串。
+  Future<String> readContent() async {
+    if (content.isNotEmpty) return content;
+    try {
+      final path = await appPath.getScriptPath(id);
+      final file = File(path);
+      if (!await file.exists()) return '';
+      return await file.readAsString();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<Script> _writeScriptFile(
+    String value, {
+    required bool clearContent,
+  }) async {
+    try {
+      final path = await appPath.getScriptPath(id);
+      final temp = File('$path.${DateTime.now().microsecondsSinceEpoch}.tmp');
+      await temp.parent.create(recursive: true);
+      await temp.writeAsString(value, flush: true);
+      try {
+        await temp.rename(path);
+      } catch (_) {
+        await temp.copy(path);
+        await temp.delete();
+      }
+    } catch (_) {
+      return this;
+    }
+    final head = value.length > 2000 ? value.substring(0, 2000) : value;
+    return copyWith(
+      content: clearContent ? '' : value,
+      digest: value.toMd5(),
+      compatible: head.contains('Compatible_With_Bettbox'),
+      volatile: volatileScriptPattern.hasMatch(value),
+    );
+  }
+
+  /// 原子写外置脚本文件，返回清空内联 `content` 并补上 digest/compatible/volatile
+  /// 的脚本对象（与上游 `ScriptExt.writeContent` 口径一致）。
+  Future<Script> writeContent(String value) =>
+      _writeScriptFile(value, clearContent: true);
+
+  /// 把脚本源码写到外置文件但保留内存中的 `content`（Mod 的脚本编辑/求值
+  /// 链路始终读取 `content`；外置文件用于上游覆盖安装后继承）。
+  Future<Script> mirrorContent(String value) =>
+      _writeScriptFile(value, clearContent: false);
+
+  Future<void> deleteContent() async {
+    try {
+      final path = await appPath.getScriptPath(id);
+      final file = File(path);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (_) {}
   }
 }

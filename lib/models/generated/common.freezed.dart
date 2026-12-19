@@ -4731,7 +4731,7 @@ as bool,
 /// @nodoc
 mixin _$Script {
 
- String get id; String get label; String get content; String? get url;@JsonKey(name: 'custom-options') Map<String, bool>? get customOptions;
+ String get id; String get label; String get content; String? get url;@JsonKey(name: 'custom-options') Map<String, bool>? get customOptions; String? get digest; bool get compatible; bool? get volatile;
 /// Create a copy of Script
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4744,16 +4744,16 @@ $ScriptCopyWith<Script> get copyWith => _$ScriptCopyWithImpl<Script>(this as Scr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Script&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.content, content) || other.content == content)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other.customOptions, customOptions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Script&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.content, content) || other.content == content)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other.customOptions, customOptions)&&(identical(other.digest, digest) || other.digest == digest)&&(identical(other.compatible, compatible) || other.compatible == compatible)&&(identical(other.volatile, volatile) || other.volatile == volatile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,label,content,url,const DeepCollectionEquality().hash(customOptions));
+int get hashCode => Object.hash(runtimeType,id,label,content,url,const DeepCollectionEquality().hash(customOptions),digest,compatible,volatile);
 
 @override
 String toString() {
-  return 'Script(id: $id, label: $label, content: $content, url: $url, customOptions: $customOptions)';
+  return 'Script(id: $id, label: $label, content: $content, url: $url, customOptions: $customOptions, digest: $digest, compatible: $compatible, volatile: $volatile)';
 }
 
 
@@ -4764,7 +4764,7 @@ abstract mixin class $ScriptCopyWith<$Res>  {
   factory $ScriptCopyWith(Script value, $Res Function(Script) _then) = _$ScriptCopyWithImpl;
 @useResult
 $Res call({
- String id, String label, String content, String? url,@JsonKey(name: 'custom-options') Map<String, bool>? customOptions
+ String id, String label, String content, String? url,@JsonKey(name: 'custom-options') Map<String, bool>? customOptions, String? digest, bool compatible, bool? volatile
 });
 
 
@@ -4781,14 +4781,17 @@ class _$ScriptCopyWithImpl<$Res>
 
 /// Create a copy of Script
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? content = null,Object? url = freezed,Object? customOptions = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? content = null,Object? url = freezed,Object? customOptions = freezed,Object? digest = freezed,Object? compatible = null,Object? volatile = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,content: null == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
 as String,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String?,customOptions: freezed == customOptions ? _self.customOptions : customOptions // ignore: cast_nullable_to_non_nullable
-as Map<String, bool>?,
+as Map<String, bool>?,digest: freezed == digest ? _self.digest : digest // ignore: cast_nullable_to_non_nullable
+as String?,compatible: null == compatible ? _self.compatible : compatible // ignore: cast_nullable_to_non_nullable
+as bool,volatile: freezed == volatile ? _self.volatile : volatile // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -4873,10 +4876,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String label,  String content,  String? url, @JsonKey(name: 'custom-options')  Map<String, bool>? customOptions)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String label,  String content,  String? url, @JsonKey(name: 'custom-options')  Map<String, bool>? customOptions,  String? digest,  bool compatible,  bool? volatile)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Script() when $default != null:
-return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions);case _:
+return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions,_that.digest,_that.compatible,_that.volatile);case _:
   return orElse();
 
 }
@@ -4894,10 +4897,10 @@ return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String label,  String content,  String? url, @JsonKey(name: 'custom-options')  Map<String, bool>? customOptions)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String label,  String content,  String? url, @JsonKey(name: 'custom-options')  Map<String, bool>? customOptions,  String? digest,  bool compatible,  bool? volatile)  $default,) {final _that = this;
 switch (_that) {
 case _Script():
-return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions);case _:
+return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions,_that.digest,_that.compatible,_that.volatile);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4914,10 +4917,10 @@ return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String label,  String content,  String? url, @JsonKey(name: 'custom-options')  Map<String, bool>? customOptions)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String label,  String content,  String? url, @JsonKey(name: 'custom-options')  Map<String, bool>? customOptions,  String? digest,  bool compatible,  bool? volatile)?  $default,) {final _that = this;
 switch (_that) {
 case _Script() when $default != null:
-return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions);case _:
+return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions,_that.digest,_that.compatible,_that.volatile);case _:
   return null;
 
 }
@@ -4929,7 +4932,7 @@ return $default(_that.id,_that.label,_that.content,_that.url,_that.customOptions
 @JsonSerializable()
 
 class _Script implements Script {
-  const _Script({required this.id, required this.label, required this.content, this.url, @JsonKey(name: 'custom-options') final  Map<String, bool>? customOptions}): _customOptions = customOptions;
+  const _Script({required this.id, required this.label, this.content = '', this.url, @JsonKey(name: 'custom-options') final  Map<String, bool>? customOptions, this.digest, this.compatible = false, this.volatile}): _customOptions = customOptions;
   factory _Script.fromJson(Map<String, dynamic> json) => _$ScriptFromJson(json);
 
 @override final  String id;
@@ -4945,6 +4948,10 @@ class _Script implements Script {
   return EqualUnmodifiableMapView(value);
 }
 
+@override final  String? digest;
+@override final  bool compatible;
+@override final  bool? volatile;
+
 
 /// Create a copy of Script
 /// with the given fields replaced by the non-null parameter values.
@@ -4959,16 +4966,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Script&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.content, content) || other.content == content)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other._customOptions, _customOptions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Script&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.content, content) || other.content == content)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other._customOptions, _customOptions)&&(identical(other.digest, digest) || other.digest == digest)&&(identical(other.compatible, compatible) || other.compatible == compatible)&&(identical(other.volatile, volatile) || other.volatile == volatile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,label,content,url,const DeepCollectionEquality().hash(_customOptions));
+int get hashCode => Object.hash(runtimeType,id,label,content,url,const DeepCollectionEquality().hash(_customOptions),digest,compatible,volatile);
 
 @override
 String toString() {
-  return 'Script(id: $id, label: $label, content: $content, url: $url, customOptions: $customOptions)';
+  return 'Script(id: $id, label: $label, content: $content, url: $url, customOptions: $customOptions, digest: $digest, compatible: $compatible, volatile: $volatile)';
 }
 
 
@@ -4979,7 +4986,7 @@ abstract mixin class _$ScriptCopyWith<$Res> implements $ScriptCopyWith<$Res> {
   factory _$ScriptCopyWith(_Script value, $Res Function(_Script) _then) = __$ScriptCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String label, String content, String? url,@JsonKey(name: 'custom-options') Map<String, bool>? customOptions
+ String id, String label, String content, String? url,@JsonKey(name: 'custom-options') Map<String, bool>? customOptions, String? digest, bool compatible, bool? volatile
 });
 
 
@@ -4996,14 +5003,17 @@ class __$ScriptCopyWithImpl<$Res>
 
 /// Create a copy of Script
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? content = null,Object? url = freezed,Object? customOptions = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? content = null,Object? url = freezed,Object? customOptions = freezed,Object? digest = freezed,Object? compatible = null,Object? volatile = freezed,}) {
   return _then(_Script(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,content: null == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
 as String,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String?,customOptions: freezed == customOptions ? _self._customOptions : customOptions // ignore: cast_nullable_to_non_nullable
-as Map<String, bool>?,
+as Map<String, bool>?,digest: freezed == digest ? _self.digest : digest // ignore: cast_nullable_to_non_nullable
+as String?,compatible: null == compatible ? _self.compatible : compatible // ignore: cast_nullable_to_non_nullable
+as bool,volatile: freezed == volatile ? _self.volatile : volatile // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 

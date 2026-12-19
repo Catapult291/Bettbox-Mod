@@ -2240,7 +2240,24 @@ class AppController {
   Future<List<int>> backupData() async {
     final homeDirPath = await appPath.homeDirPath;
     final profilesPath = await appPath.profilesPath;
-    final configJson = globalState.config.toJson();
+    // 上游 1.20.x 把脚本内容外置到 scripts/<id>.js，备份需要内联源码
+    // 才能被两边恢复（上游恢复会再 externalize 写回文件）。
+    final inlinedScripts = await Future.wait(
+      globalState.config.scriptProps.scripts.map((script) async {
+        final content = await script.readContent();
+        return content == script.content
+            ? script
+            : script.copyWith(content: content);
+      }),
+    );
+    // 备份按上游可读口径写 config.json：脚本内联 + profile.scriptId +
+    // rule.addedRules 镜像。
+    final backupConfig = globalState.config.copyWith(
+      scriptProps: globalState.config.scriptProps.copyWith(
+        scripts: inlinedScripts,
+      ),
+    );
+    final configJson = configToUpstreamJson(backupConfig);
 
     // Get valid profile IDs
     final validProfileIds = globalState.config.profiles
@@ -2512,6 +2529,33 @@ class AppController {
       }
     }
     await restoreBackupFiles(mappedFiles, homeDirPath);
+
+    // 上游 1.20.x 的备份里脚本可能是外置文件（scripts/<id>.js）或内联在
+    // config.json 中：两种都读回内存并把源码写回 scripts/<id>.js。
+    final scripts = tempConfig.scriptProps.scripts;
+    if (scripts.isNotEmpty) {
+      final inlined = <Script>[];
+      for (final script in scripts) {
+        if (script.content.isEmpty) {
+          final archived = archive.files.firstWhereOrNull((file) {
+            final name = file.name.replaceAll('\\', '/');
+            return name == 'scripts/${basename(script.id)}.js';
+          });
+          if (archived != null) {
+            final content = utf8.decode(archived.content, allowMalformed: true);
+            inlined.add(script.copyWith(content: content));
+            continue;
+          }
+        }
+        inlined.add(script);
+      }
+      tempConfig = tempConfig.copyWith(
+        scriptProps: tempConfig.scriptProps.copyWith(scripts: inlined),
+      );
+    }
+    tempConfig = tempConfig.copyWith(
+      scriptProps: await mirrorScriptProps(tempConfig.scriptProps),
+    );
 
     // Apply recovery logic
     _recovery(tempConfig, recoveryOption);

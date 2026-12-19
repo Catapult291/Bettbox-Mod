@@ -406,79 +406,14 @@ abstract class Config with _$Config {
   factory Config.fromJson(Map<String, Object?> json) => _$ConfigFromJson(json);
 
   factory Config.compatibleFromJson(Map<String, Object?> json) {
+    final normalized = normalizeUpstreamConfigJson(json);
     try {
-      final accessControlMap = json['accessControl'];
-      final isAccessControl = json['isAccessControl'];
-      if (accessControlMap != null) {
-        (accessControlMap as Map)['enable'] = isAccessControl;
-        if (json['vpnProps'] != null) {
-          (json['vpnProps'] as Map)['accessControl'] = accessControlMap;
-        }
-      }
-    } catch (_) {}
-
-    // Migrate legacy AccessControl sort values: 'name' -> 'none', 'time' -> 'updateTime'
-    try {
-      void migrateSort(dynamic accessControl) {
-        if (accessControl is Map) {
-          final sort = accessControl['sort'];
-          if (sort == 'name') {
-            accessControl['sort'] = 'none';
-          } else if (sort == 'time') {
-            accessControl['sort'] = 'updateTime';
-          }
-        }
-      }
-
-      migrateSort(json['accessControl']);
-      if (json['vpnProps'] is Map) {
-        migrateSort((json['vpnProps'] as Map)['accessControl']);
-      }
-    } catch (_) {}
-
-    // Migrate legacy int profile IDs to string
-    try {
-      final currentProfileId = json['currentProfileId'];
-      if (currentProfileId != null && currentProfileId is int) {
-        json['currentProfileId'] = currentProfileId.toString();
-      }
-    } catch (_) {}
-
-    try {
-      final profiles = json['profiles'];
-      if (profiles != null && profiles is List) {
-        for (final profile in profiles) {
-          if (profile is Map) {
-            final id = profile['id'];
-            if (id != null && id is int) {
-              profile['id'] = id.toString();
-            }
-          }
-        }
-      }
-    } catch (_) {}
-
-    // Migrate the removed dual-script role fields: while roles existed,
-    // currentId was no longer written by the UI, so any stored rule-role id
-    // is the intended active script. Promote it so existing custom-rule
-    // setups keep applying after the role feature revert.
-    try {
-      final scriptProps = json['scriptProps'];
-      if (scriptProps is Map) {
-        final ruleScriptId = scriptProps['rule-script-id'];
-        if (ruleScriptId is String) {
-          scriptProps['currentId'] = ruleScriptId;
-        }
-      }
-    } catch (_) {}
-
-    try {
-      return Config.fromJson(json);
+      return Config.fromJson(normalized);
     } catch (e) {
       // 配置部分损坏时不整体丢弃：逐段试出合法子集并以此恢复，
       // 避免一次坏字段导致全部设置回到默认。
       commonPrint.log('Config partially invalid: $e');
-      return Config.fromJson(_dropInvalidSections(json));
+      return Config.fromJson(_dropInvalidSections(normalized));
     }
   }
 }

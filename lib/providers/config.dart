@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bett_box/common/common.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/state.dart';
@@ -362,6 +364,49 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
       list.add(script);
     }
     state = state.copyWith(scripts: list);
+    if (script.content.isNotEmpty) {
+      unawaited(
+        script.mirrorContent(script.content).then((mirrored) {
+          final current = state.scripts
+              .where((item) => item.id == script.id)
+              .firstOrNull;
+          if (current == null || current.content != script.content) return;
+          if (current.digest == mirrored.digest &&
+              current.compatible == mirrored.compatible &&
+              current.volatile == mirrored.volatile) {
+            return;
+          }
+          setScriptQuiet(
+            current.copyWith(
+              digest: mirrored.digest,
+              compatible: mirrored.compatible,
+              volatile: mirrored.volatile,
+            ),
+          );
+        }),
+      );
+    } else {
+      // 从上游继承的外置脚本：把磁盘上的源码写回内存，避免编辑器/求值读空。
+      unawaited(
+        script.readContent().then((content) {
+          if (content.isEmpty) return;
+          final current = state.scripts
+              .where((item) => item.id == script.id)
+              .firstOrNull;
+          if (current == null || current.content == content) return;
+          setScriptQuiet(current.copyWith(content: content));
+        }),
+      );
+    }
+  }
+
+  /// 仅更新内存中的脚本内容，不再回写外置文件（读取外置文件后回填用）。
+  void setScriptQuiet(Script script) {
+    final list = List<Script>.from(state.scripts);
+    final index = list.indexWhere((item) => item.id == script.id);
+    if (index == -1) return;
+    list[index] = script;
+    state = state.copyWith(scripts: list);
   }
 
   void setId(String id) {
@@ -371,11 +416,15 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
   void del(String id) {
     final list = List<Script>.from(state.scripts);
     final index = list.indexWhere((item) => item.label == id);
+    Script? removed;
     if (index != -1) {
-      list.removeAt(index);
+      removed = list.removeAt(index);
     }
-    final nextId = id == state.currentId ? null : state.currentId;
+    final nextId = removed?.id == state.currentId ? null : state.currentId;
     state = state.copyWith(scripts: list, currentId: nextId);
+    if (removed != null) {
+      unawaited(removed.deleteContent());
+    }
   }
 
   void addAddedRule(String value) {
@@ -419,10 +468,11 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
     final url = script.url;
     if (url == null || url.isEmpty) return;
     final res = await request.getTextResponseForUrl(url);
-    if (script.content != res.data) {
-      JavaScriptRuntimeManager.invalidateCachedOptions(script.content);
+    final oldContent = await script.readContent();
+    if (oldContent != res.data) {
+      JavaScriptRuntimeManager.invalidateCachedOptions(oldContent);
     }
-    final updated = script.copyWith(content: res.data);
+    final updated = await script.mirrorContent(res.data);
     setScript(updated);
   }
 }

@@ -72,13 +72,11 @@ Future<void> showScriptCustomOptions(
       needLoading: true,
       () async {
         final stopwatch = Stopwatch()..start();
-        final cached = JavaScriptRuntimeManager.getCachedOptions(
-          script.content,
-        );
+        // 上游外置脚本从文件读取源码；内联脚本直接用内存 content。
+        final content = await script.readContent();
+        final cached = JavaScriptRuntimeManager.getCachedOptions(content);
         final data = cached ??
-            await JavaScriptRuntimeManager.extractScriptOptions(
-              script.content,
-            );
+            await JavaScriptRuntimeManager.extractScriptOptions(content);
         final (options, icons) = _processScriptData(data, script);
 
         final targetDuration = cached != null
@@ -279,8 +277,9 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
           globalState.config.currentProfile?.useScriptOverride ?? false;
       final currentScript = ref.read(scriptStateProvider).currentScript;
       if (useScriptOverride && currentScript != null) {
+        final content = await currentScript.readContent();
         final result = await JavaScriptRuntimeManager.evaluateScript(
-          currentScript.content,
+          content,
           rawConfig,
           customOptions: currentScript.customOptions,
         );
@@ -453,8 +452,11 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     Script? script,
     String? url,
   }) async {
-    if (script != null && script.content != content) {
-      JavaScriptRuntimeManager.invalidateCachedOptions(script.content);
+    if (script != null) {
+      final oldContent = await script.readContent();
+      if (oldContent != content) {
+        JavaScriptRuntimeManager.invalidateCachedOptions(oldContent);
+      }
     }
     var finalLabel = title.trim();
     if (finalLabel.isEmpty) {
@@ -462,7 +464,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
           .read(scriptStateProvider.notifier)
           .getAvailableLabel(appLocalizations.unnamed);
     }
-    Script newScript =
+    var newScript =
         script?.copyWith(label: finalLabel, content: content, url: url) ??
         Script.create(label: finalLabel, content: content, url: url);
     if (newScript.label != script?.label) {
@@ -479,6 +481,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         return;
       }
     }
+    newScript = await newScript.mirrorContent(content);
     ref.read(scriptStateProvider.notifier).setScript(newScript);
     if (mounted) {
       Navigator.of(context).pop();
@@ -774,7 +777,9 @@ class __ScriptCustomOptionsSheetState
       return;
     }
     final currentScript = scripts[index];
+    final resolvedContent = await currentScript.readContent();
     final updatedScript = currentScript.copyWith(
+      content: resolvedContent,
       customOptions: Map<String, bool>.from(_options),
     );
     ref.read(scriptStateProvider.notifier).setScript(updatedScript);

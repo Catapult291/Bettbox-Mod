@@ -12,28 +12,37 @@ class AppPath {
   Completer<Directory> downloadDir = Completer();
   Completer<Directory> tempDir = Completer();
   late String appDirPath;
+  String? _resolvedDataDirPath;
+  bool _dataDirUnavailable = false;
 
   AppPath._internal() {
     appDirPath = join(dirname(Platform.resolvedExecutable));
     getApplicationSupportDirectory().then((value) {
       if (system.isWindows && AppIdentity.isDev) {
-        dataDir.complete(
-          Directory(join(value.parent.path, AppIdentity.dataDirName)),
+        final directory = Directory(
+          join(value.parent.path, AppIdentity.dataDirName),
         );
+        _resolvedDataDirPath = directory.path;
+        dataDir.complete(directory);
       } else if (system.isWindows) {
-        dataDir.complete(
-          Directory(_resolvePinnedWindowsDataDir(value.path)),
-        );
+        final directory = Directory(_resolvePinnedWindowsDataDir(value.path));
+        _resolvedDataDirPath = directory.path;
+        dataDir.complete(directory);
       } else {
+        _resolvedDataDirPath = value.path;
         dataDir.complete(value);
       }
+    }).catchError((Object _) {
+      // 测试或宿主未注册 path_provider 时不能把异常抛成未捕获错误；
+      // dataDir 保持未完成，由 [dataDirPathOrNull] 快速降级。
+      _dataDirUnavailable = true;
     });
     getTemporaryDirectory().then((value) {
       tempDir.complete(value);
-    });
+    }).catchError((Object _) {});
     getDownloadsDirectory().then((value) {
       downloadDir.complete(value);
-    });
+    }).catchError((Object _) {});
   }
 
   factory AppPath() {
@@ -99,8 +108,50 @@ class AppPath {
     return directory.path;
   }
 
+  /// 数据目录的可用路径：未解析时等待一小会儿，测试环境无 path_provider
+  /// 注册时快速降级为 null，避免调用方（偏好读取/镜像写盘）挂死。
+  Future<String?> get dataDirPathOrNull async {
+    final resolved = _resolvedDataDirPath;
+    if (resolved != null) return resolved;
+    if (_dataDirUnavailable) return null;
+    try {
+      final directory = await dataDir.future.timeout(
+        const Duration(milliseconds: 300),
+      );
+      _resolvedDataDirPath ??= directory.path;
+      return directory.path;
+    } catch (_) {
+      _dataDirUnavailable = true;
+      return null;
+    }
+  }
+
   Future<String> get configFilePath async {
     return join(await homeDirPath, 'config.yaml');
+  }
+
+  /// 上游 1.20.x 的主配置路径：`<数据目录>/config.json`。
+  Future<String> get appConfigPath async {
+    return join(await homeDirPath, 'config.json');
+  }
+
+  Future<String?> get appConfigPathOrNull async {
+    final directory = await dataDirPathOrNull;
+    return directory == null ? null : join(directory, 'config.json');
+  }
+
+  Future<String?> get scriptsDirPathOrNull async {
+    final directory = await dataDirPathOrNull;
+    return directory == null ? null : join(directory, 'scripts');
+  }
+
+  /// 上游 1.20.x 的外置脚本路径：`<数据目录>/scripts/<id>.js`。
+  Future<String> getScriptPath(String id) async {
+    final directory = await dataDirPathOrNull;
+    if (directory == null) {
+      throw StateError('Data directory is unavailable');
+    }
+    return join(directory, 'scripts', '${basename(id)}.js');
   }
 
   Future<String> get lockFilePath async {
