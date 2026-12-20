@@ -333,6 +333,7 @@
   "action": "Action",
   "clipboardImport": "Import from Clipboard",
   "clipboardExport": "Export to Clipboard",
+  "clipboardImportInvalid": "Clipboard has no valid package name or configuration",
   "layout": "Layout",
   "tight": "Compact",
   "standard": "Standard",

@@ -333,6 +333,7 @@
   "action": "عملیات",
   "clipboardImport": "وارد کردن از حافظه موقت",
   "clipboardExport": "خروجی به حافظه موقت",
+  "clipboardImportInvalid": "حافظه موقت نام بسته یا پیکربندی معتبری ندارد",
   "layout": "چیدمان",
   "tight": "فشرده",
   "standard": "استاندارد",

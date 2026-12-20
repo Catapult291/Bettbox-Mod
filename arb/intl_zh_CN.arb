@@ -333,6 +333,7 @@
   "action": "操作",
   "clipboardImport": "剪贴板导入",
   "clipboardExport": "导出剪贴板",
+  "clipboardImportInvalid": "剪贴板中没有有效的包名或访问控制配置",
   "layout": "布局",
   "tight": "紧凑",
   "standard": "标准",

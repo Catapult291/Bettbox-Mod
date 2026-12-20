@@ -205,6 +205,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardDesc": MessageLookupByLibrary.simpleMessage("クリップボードからURLを自動取得"),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("クリップボードへ書き出し"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("クリップボードから取り込み"),
+    "clipboardImportInvalid": MessageLookupByLibrary.simpleMessage(
+      "クリップボードに有効なパッケージ名や設定がありません",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("閉じる"),
     "closeAll": MessageLookupByLibrary.simpleMessage("すべて閉じる"),
     "color": MessageLookupByLibrary.simpleMessage("カラー"),

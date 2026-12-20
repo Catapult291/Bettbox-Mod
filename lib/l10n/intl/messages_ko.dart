@@ -215,6 +215,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("클립보드로 내보내기"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("클립보드에서 가져오기"),
+    "clipboardImportInvalid": MessageLookupByLibrary.simpleMessage(
+      "클립보드에 유효한 패키지 이름이나 설정이 없습니다",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("닫기"),
     "closeAll": MessageLookupByLibrary.simpleMessage("모두 닫기"),
     "color": MessageLookupByLibrary.simpleMessage("색상"),

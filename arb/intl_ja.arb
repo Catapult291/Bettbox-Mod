@@ -333,6 +333,7 @@
   "action": "操作",
   "clipboardImport": "クリップボードから取り込み",
   "clipboardExport": "クリップボードへ書き出し",
+  "clipboardImportInvalid": "クリップボードに有効なパッケージ名や設定がありません",
   "layout": "レイアウト",
   "tight": "タイト",
   "standard": "標準",

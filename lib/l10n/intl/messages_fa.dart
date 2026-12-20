@@ -262,6 +262,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardImport": MessageLookupByLibrary.simpleMessage(
       "وارد کردن از حافظه موقت",
     ),
+    "clipboardImportInvalid": MessageLookupByLibrary.simpleMessage(
+      "حافظه موقت نام بسته یا پیکربندی معتبری ندارد",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("بستن"),
     "closeAll": MessageLookupByLibrary.simpleMessage("بستن همه"),
     "color": MessageLookupByLibrary.simpleMessage("رنگ"),

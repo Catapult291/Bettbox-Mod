@@ -2714,6 +2714,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Clipboard has no valid package name or configuration`
+  String get clipboardImportInvalid {
+    return Intl.message(
+      'Clipboard has no valid package name or configuration',
+      name: 'clipboardImportInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Layout`
   String get layout {
     return Intl.message('Layout', name: 'layout', desc: '', args: []);

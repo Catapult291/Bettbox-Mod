@@ -187,6 +187,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardDesc": MessageLookupByLibrary.simpleMessage("自動獲取剪貼簿訂閱連結"),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("匯出剪貼簿"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("剪貼簿匯入"),
+    "clipboardImportInvalid": MessageLookupByLibrary.simpleMessage(
+      "剪貼簿中沒有有效的套件名稱或存取控制設定",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("關閉"),
     "closeAll": MessageLookupByLibrary.simpleMessage("關閉全部"),
     "color": MessageLookupByLibrary.simpleMessage("顏色"),

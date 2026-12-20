@@ -333,6 +333,7 @@
   "action": "작업",
   "clipboardImport": "클립보드에서 가져오기",
   "clipboardExport": "클립보드로 내보내기",
+  "clipboardImportInvalid": "클립보드에 유효한 패키지 이름이나 설정이 없습니다",
   "layout": "레이아웃",
   "tight": "조밀하게",
   "standard": "표준",

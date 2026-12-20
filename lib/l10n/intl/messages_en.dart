@@ -264,6 +264,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardImport": MessageLookupByLibrary.simpleMessage(
       "Import from Clipboard",
     ),
+    "clipboardImportInvalid": MessageLookupByLibrary.simpleMessage(
+      "Clipboard has no valid package name or configuration",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closeAll": MessageLookupByLibrary.simpleMessage("Close All"),
     "color": MessageLookupByLibrary.simpleMessage("Color"),

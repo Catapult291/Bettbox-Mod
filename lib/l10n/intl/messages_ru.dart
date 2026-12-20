@@ -269,6 +269,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("Экспорт в буфер"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("Импорт из буфера"),
+    "clipboardImportInvalid": MessageLookupByLibrary.simpleMessage(
+      "В буфере нет допустимых имён пакетов или конфигурации",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("Закрыть"),
     "closeAll": MessageLookupByLibrary.simpleMessage("Закрыть все"),
     "color": MessageLookupByLibrary.simpleMessage("Цвет"),

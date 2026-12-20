@@ -333,6 +333,7 @@
   "action": "操作",
   "clipboardImport": "剪貼簿匯入",
   "clipboardExport": "匯出剪貼簿",
+  "clipboardImportInvalid": "剪貼簿中沒有有效的套件名稱或存取控制設定",
   "layout": "版面配置",
   "tight": "緊湊",
   "standard": "標準",

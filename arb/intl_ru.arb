@@ -333,6 +333,7 @@
   "action": "Действие",
   "clipboardImport": "Импорт из буфера",
   "clipboardExport": "Экспорт в буфер",
+  "clipboardImportInvalid": "В буфере нет допустимых имён пакетов или конфигурации",
   "layout": "Ширина",
   "tight": "Минимальная",
   "standard": "Стандарт",

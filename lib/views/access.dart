@@ -939,37 +939,56 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
 
   Future<void> _pasteToClipboard() async {
     await globalState.appController.safeRun(() async {
-      final data = await Clipboard.getData('text/plain');
-      final text = data?.text;
-      if (text == null) return;
-
-      AccessControl newAccessControl;
+      String text;
       try {
-        newAccessControl = AccessControl.fromJson(json.decode(text));
+        final data = await Clipboard.getData(Clipboard.kTextPlain);
+        text = data?.text ?? '';
       } catch (_) {
-        final packageNameRegex = RegExp(r'^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$');
-        final packages = text
-            .split(RegExp(r'[\n,\s]+'))
-            .map((e) => e.trim())
-            .where((e) => packageNameRegex.hasMatch(e))
-            .toList();
+        text = '';
+      }
 
-        final currentState = ref.read(vpnSettingProvider).accessControl;
-        final newList = {...currentState.acceptList, ...packages}.toList();
-        final newManualList = {...currentState.manualList, ...packages}.toList();
-
-        newAccessControl = currentState.copyWith(
-          acceptList: newList,
-          manualList: newManualList,
+      var imported = parseAccessControlImportText(text);
+      if (!mounted) return;
+      if (imported.isEmpty) {
+        // 系统剪贴板可能被系统/ROM 拦截或已自动清空，输入法剪贴板里的内容
+        // 应用读不到；提供输入框让用户长按手动粘贴。
+        final pasted = await globalState.showCommonDialog<String>(
+          child: InputDialog(
+            title: appLocalizations.clipboardImport,
+            value: text,
+            labelText: appLocalizations.content,
+            maxLines: 5,
+            autofocus: true,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return appLocalizations.emptyTip(appLocalizations.content);
+              }
+              return null;
+            },
+          ),
         );
+        if (pasted == null || !mounted) return;
+        imported = parseAccessControlImportText(pasted);
+      }
+
+      final currentState = ref.read(vpnSettingProvider).accessControl;
+      final newAccessControl = applyAccessControlImport(
+        currentState,
+        imported,
+      );
+      if (newAccessControl == null) {
+        globalState.showNotifier(appLocalizations.clipboardImportInvalid);
+        return;
       }
 
       ref.read(vpnSettingProvider.notifier).updateState(
             (state) => state.copyWith(accessControl: newAccessControl),
           );
+      if (!mounted) return;
+      Navigator.of(context).pop();
     });
-    if (!mounted) return;
-    Navigator.of(context).pop();
   }
 
   List<Widget> _buildActionSetting() {
